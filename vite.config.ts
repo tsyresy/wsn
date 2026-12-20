@@ -1,3 +1,108 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({ plugins: [react()] });
+
+const pages = {
+  'tarifs': ['Tarifs et abonnement mensuel | Woosensi', 'Compare les formules Woosensi pour 10, 60 ou 300 colis par mois : Gratuit, Standard et Pro.'],
+  'contact': ['Contact | Woosensi', 'Prépare ta demande pour l’équipe Woosensi concernant ton compte, le suivi de colis ou ton abonnement.'],
+  'a-propos': ['À propos de Woosensi | Waviloid Studio', 'Découvre Woosensi, créée par Waviloid Studio et développée par Mahay Tsy Resy pour gérer tes achats de Chine à Madagascar.'],
+};
+
+function seoMetadata(env: Record<string, string>): Plugin {
+  const configuredUrl = env.VITE_SITE_URL?.trim();
+  const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const candidate = configuredUrl || (vercelDomain ? `https://${vercelDomain}` : '');
+  let siteUrl = '';
+  if (candidate) {
+    const url = new URL(candidate);
+    if (url.protocol !== 'https:' || url.username || url.password) {
+      throw new Error('VITE_SITE_URL doit être une URL HTTPS publique.');
+    }
+    siteUrl = `${url.origin}/`;
+  }
+  const preview = process.env.VERCEL_ENV === 'preview';
+
+  const verificationTags = [
+    ['google-site-verification', env.VITE_GOOGLE_SITE_VERIFICATION],
+    ['facebook-domain-verification', env.VITE_META_DOMAIN_VERIFICATION],
+    ['msvalidate.01', env.VITE_BING_SITE_VERIFICATION],
+  ].filter(([, value]) => value?.trim());
+
+  return {
+    name: 'woosensi-seo',
+    enforce: 'post',
+    transformIndexHtml(html) {
+      const tags: HtmlTagDescriptor[] = [];
+      const imageUrl = siteUrl ? new URL('woosensi-social.jpg', siteUrl).href : '/woosensi-social.jpg';
+      html = html
+        .replace('<meta property="og:image" content="/woosensi-social.jpg">', `<meta property="og:image" content="${imageUrl}">`)
+        .replace('<meta name="twitter:image" content="/woosensi-social.jpg">', `<meta name="twitter:image" content="${imageUrl}">`);
+
+      for (const [name, value] of verificationTags) {
+        const token = value.trim();
+        if (!/^[A-Za-z0-9_+=/-]+$/.test(token)) {
+          throw new Error(`Jeton de vérification SEO invalide : ${name}`);
+        }
+        tags.push({tag:'meta', attrs:{name, content:token},injectTo:'head'});
+      }
+
+      if (siteUrl) {
+        tags.push(
+          {tag:'link', attrs:{rel:'canonical', href:siteUrl},injectTo:'head'},
+          {tag:'meta', attrs:{property:'og:url', content:siteUrl},injectTo:'head'},
+          {
+            tag: 'script',
+            attrs: {type:'application/ld+json'},
+            injectTo:'head',
+            children: JSON.stringify({
+              '@context':'https://schema.org',
+              '@type':'WebSite',
+              name:'Woosensi',
+              url:siteUrl,
+              inLanguage:'fr-MG',
+              publisher:{'@type':'Organization',name:'Waviloid Studio'},
+            }),
+          },
+        );
+      }
+      if (preview) {
+        html = html.replace(
+          /<meta name="robots" content="[^"]*">/,
+          '<meta name="robots" content="noindex, nofollow">',
+        );
+      }
+      return {html,tags};
+    },
+    generateBundle(_, bundle) {
+      const index = bundle['index.html'];
+      if (!index || index.type !== 'asset') throw new Error('Index HTML manquant');
+      for (const [slug, [title, description]] of Object.entries(pages)) {
+        let source = String(index.source)
+          .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+          .replace(/(<meta (?:property|name)="(?:twitter|og):title" content=")[^"]+/g, `$1${title}`)
+          .replace(/(<meta (?:property|name)="(?:(?:og|twitter):)?description" content=")[^"]+/g, `$1${description}`)
+          .replace(/<main class="seo-intro">[\s\S]*?<\/main>/, `<main class="seo-intro"><h1>${title}</h1><p>${description}</p><a href="/">Accueil</a></main>`);
+        if (siteUrl) source = source
+          .replace(`rel="canonical" href="${siteUrl}"`, `rel="canonical" href="${siteUrl}${slug}"`)
+          .replace(`property="og:url" content="${siteUrl}"`, `property="og:url" content="${siteUrl}${slug}"`);
+        this.emitFile({type:'asset', fileName:slug+'.html', source});
+      }
+      const sitemap = siteUrl && !preview;
+      this.emitFile({
+        type:'asset',
+        fileName:'robots.txt',
+        source:`User-agent: *\nAllow: /\n${sitemap ? `Sitemap: ${siteUrl}sitemap.xml\n` : ''}`,
+      });
+      if (sitemap) {
+        this.emitFile({
+          type:'asset',
+          fileName:'sitemap.xml',
+          source:`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['',...Object.keys(pages)].map(slug=>`  <url><loc>${siteUrl}${slug}</loc></url>`).join('\n')}\n</urlset>\n`,
+        });
+      }
+    },
+  };
+}
+
+export default defineConfig(({mode}) => ({
+  plugins: [react(), seoMetadata(loadEnv(mode, process.cwd(), 'VITE_'))],
+}));

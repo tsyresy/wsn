@@ -345,3 +345,16 @@
 @media(prefers-reduced-motion: reduce) {
   .journey-track-wave,.journey-track-step.is-active .journey-track-node::after {display: none}
 }
+
+.auth-credit {
+  margin: 22px 0 0;
+  text-align: center;
+  color: #8eafbe;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.auth-credit strong {color: #abc2cb;font-weight: 600}
+.auth-story h1 {overflow-wrap: anywhere}
+@media(max-width:800px) {
+  .auth-story>p {display:block;font-size:15px;line-height:1.65;max-width:none;margin-bottom:0}
+}

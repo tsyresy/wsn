@@ -5,6 +5,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source": "/tarifs", "destination": "/tarifs.html"},
+    {"source": "/contact", "destination": "/contact.html"},
+    {"source": "/a-propos", "destination": "/a-propos.html"},
     {
       "source": "/(.*)",
       "destination": "/index.html"

@@ -1,1 +1,118 @@
-<!doctype html><html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#081f2c"/><meta name="description" content="Woosensi — vos achats, vos colis et vos estimations, de la Chine à Madagascar."/><title>Woosensi · Mes colis</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="fr-MG">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#081f2c">
+    <title>Woosensi – Importation Chine–Madagascar et suivi de colis</title>
+    <meta name="description" content="Woosensi : gérez vos commandes en Chine, suivez vos colis vers Madagascar et estimez vos frais de transport, vos coûts et vos prix de revente en ariary.">
+    <meta name="keywords" content="Woosensi, importation chine, suivi de colis, transitaire mora, manahoana importation, importation express, gestion de commande chine madagascar, pinduodou madagascar, Pinduoduo Madagascar, Taobao madagascar, 1688 madagascar, estimation frais de transport, simulation importation Chine Madagascar, Waviloid Studio, Mahay Tsy Resy">
+    <meta name="author" content="Mahay Tsy Resy">
+    <meta name="application-name" content="Woosensi">
+    <meta name="publisher" content="Waviloid Studio">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Woosensi">
+
+    <!-- Open Graph : Facebook, Messenger, WhatsApp et LinkedIn. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Woosensi">
+    <meta property="og:locale" content="fr_MG">
+    <meta property="og:title" content="Woosensi – Importation Chine–Madagascar et suivi de colis">
+    <meta property="og:description" content="Gérez vos achats en Chine, suivez les étapes de vos colis et estimez vos coûts en ariary. Une application créée par Waviloid Studio, développée par Mahay Tsy Resy.">
+    <meta property="og:image" content="/woosensi-social.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Woosensi : importation Chine–Madagascar, suivi de colis et gestion des commandes.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Woosensi – Importation Chine–Madagascar et suivi de colis">
+    <meta name="twitter:description" content="Une application pour suivre vos colis, gérer vos commandes en Chine et estimer vos frais jusqu’à Madagascar.">
+    <meta name="twitter:image" content="/woosensi-social.jpg">
+    <meta name="twitter:image:alt" content="Woosensi : importation Chine–Madagascar et suivi de colis.">
+
+    <!-- Canonical, URL Open Graph, images absolues, WebSite et balises de vérification
+         sont générés au build Vite à partir du domaine de production et des variables SEO. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "#woosensi",
+        "name": "Woosensi",
+        "description": "Application web de gestion des commandes en Chine, de suivi prévisionnel des colis vers Madagascar et de simulation des coûts d'importation et de revente en ariary.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Navigateur web avec JavaScript",
+        "inLanguage": "fr-MG",
+        "creator": {
+          "@type": "Organization",
+          "name": "Waviloid Studio"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Mahay Tsy Resy"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Waviloid Studio"
+        },
+        "featureList": [
+          "Gestion des achats et commandes en Chine",
+          "Suivi prévisionnel des colis vers Madagascar",
+          "Simulation des coûts de transport en ariary",
+          "Estimation des prix de revente",
+          "Liens vers les sites externes de suivi des colis"
+        ]
+      }
+    </script>
+    <!--
+      GOOGLE SEARCH CONSOLE : VITE_GOOGLE_SITE_VERIFICATION
+      META DOMAIN VERIFICATION : VITE_META_DOMAIN_VERIFICATION
+      BING WEBMASTER TOOLS : VITE_BING_SITE_VERIFICATION
+      Ces variables facultatives sont à renseigner dans Vercel ou .env.
+      META PIXEL : le modèle ci-dessous reste volontairement commenté.
+      Après configuration de l'ID et du consentement, activer uniquement sur les
+      pages publiques autorisées, sans transmettre les données des colis ni les
+      liens de récupération de compte.
+
+      <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
+        s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+        (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', 'REMPLACER_PAR_ID_META_PIXEL');
+        fbq('track', 'PageView');
+      </script>
+    -->
+    <style>
+      .seo-intro {
+        max-width: 760px;
+        padding: 48px 24px;
+        margin: 0 auto;
+        color: #f8f0db;
+        font-family: system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      .seo-intro h1 { font-size: clamp(24px, 5vw, 40px); line-height: 1.2; }
+      .seo-intro p { color: #abc2cb; }
+      body:has(.seo-intro) { margin: 0; background: #081f2c; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <main class="seo-intro">
+        <h1>Woosensi – Importation Chine–Madagascar et suivi de colis</h1>
+        <p>Gérez vos achats sur Pinduoduo, Taobao, 1688, Alibaba et Xianyu. Suivez les étapes prévisionnelles de vos colis, estimez leurs frais de transport et calculez vos prix de revente en ariary.</p>
+        <p>Consultez les liens externes de suivi et gardez vos commandes et vos coûts au même endroit.</p>
+        <p>Woosensi est une application créée par Waviloid Studio et développée par Mahay Tsy Resy.</p>
+        <noscript>Activez JavaScript pour accéder à votre espace Woosensi.</noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

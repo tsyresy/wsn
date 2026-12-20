@@ -47,6 +47,21 @@ Le fichier `.env` local reste privé et ne doit pas être téléversé. Les deux
 
 Documentation : [Vite sur Vercel](https://vercel.com/docs/frameworks/frontend/vite), [versions Node.js sur Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), [redirections Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls).
 
+## Référencement et partage
+
+Les métadonnées SEO et sociales sont définies dans `index.html`. Le build Vite ajoute l'URL canonique, les URL absolues de partage et le sitemap XML à partir de `VITE_SITE_URL` ou, à défaut, de `VERCEL_PROJECT_PRODUCTION_URL` fourni par Vercel. Les déploiements Preview ne sont pas indexables. L'accueil public explique l'application, sans publier les données privées des comptes.
+
+Variables facultatives dans Vercel → Environment Variables :
+
+| Variable | Valeur attendue |
+| --- | --- |
+| `VITE_SITE_URL` | Adresse HTTPS de production, si un domaine précis doit être choisi |
+| `VITE_GOOGLE_SITE_VERIFICATION` | Valeur `content` de la balise Google Search Console |
+| `VITE_META_DOMAIN_VERIFICATION` | Jeton de vérification de domaine Meta |
+| `VITE_BING_SITE_VERIFICATION` | Jeton Microsoft Bing Webmaster Tools |
+
+Après configuration, redéployer et soumettre `sitemap.xml` depuis Google Search Console. Le modèle de code Meta Pixel est commenté dans `index.html`, avec l'emplacement de l'ID à renseigner. Il n'envoie aucune donnée actuellement ; prévoir son activation sur les pages publiques autorisées avec le consentement adéquat. Le favicon et l'image de partage dérivent du logo existant.
+
 ## Règles métier
 
 - Une commande = un colis ; achat stock ou client.
@@ -91,3 +106,11 @@ Tests métier : poids exact, seuil maritime, surplus, frais, change mémorisé, 
 - `historique.md` : journal du projet à lire en début de session.
 
 Références techniques : [MUI](https://mui.com/material-ui/getting-started/installation/) et [Supabase React](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs).
+
+### Pages publiques
+
+Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. La connexion, l’inscription et la démonstration sont accessibles via `/connexion`, `/inscription` et `/demo`.
+
+- `VITE_CONTACT_EMAIL` est l’adresse publique proposée dans la messagerie du visiteur. Par défaut, les demandes sont adressées à contact.woosensi@waviloidstudio.com. Le visiteur peut aussi copier son message.
+
+Les tarifs mensuels sont définis dans `src/PublicSite.tsx`. La facturation et le contrôle des abonnements ne sont pas activés.
