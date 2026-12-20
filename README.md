@@ -4,15 +4,16 @@ Première version locale React + TypeScript + MUI + Supabase. Gestion de colis C
 
 ## Démarrer
 
-Prérequis : Node.js 22.x et npm. La version majeure est définie dans `.nvmrc` et `package.json`, identique pour Vercel.
+Prérequis : Node.js 26.x et npm. La version majeure est définie dans `.nvmrc` et `package.json`, identique pour Vercel.
 
 ```sh
+nvm install
 nvm use
 npm ci
 npm run dev
 ```
 
-L'adresse locale est affichée dans le terminal. Si NVM est absent, utiliser directement une installation Node.js 22.x. Sans clés Supabase, la page de connexion propose une démonstration explicite. Les données de démonstration sont temporaires, conservées uniquement en mémoire et jamais envoyées à Supabase.
+L'adresse locale est affichée dans le terminal. Si NVM est absent, utiliser directement une installation Node.js 26.x. Sans clés Supabase, la page de connexion propose une démonstration explicite. Les données de démonstration sont temporaires, conservées uniquement en mémoire et jamais envoyées à Supabase.
 
 ## Configurer Supabase
 
@@ -33,7 +34,7 @@ Vercel sert directement les fichiers statiques générés par Vite. Le fichier `
 | --- | --- |
 | Framework | Vite |
 | Root Directory | Racine du projet |
-| Node.js | 22.x |
+| Node.js | 26.x |
 | Install Command | `npm ci --include=dev` |
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
