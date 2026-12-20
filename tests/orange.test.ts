@@ -40,3 +40,10 @@ test('WebPay : OUV en DEV et en sandbox Vercel, MGA en production réelle',async
   }
   assert.deepEqual(sent,['OUV','OUV','MGA']);
 });
+test('WebPay cible directement le domaine www pour les retours et la notification',()=>{
+  const production={...env,VERCEL_ENV:'production',VERCEL_PROJECT_PRODUCTION_URL:'wsn.vercel.app'};
+  assert.equal(config(production).origin,'https://www.woosensi.com');
+  assert.equal(config({...production,OM_BASE_URL:'https://woosensi.com/'}).origin,'https://www.woosensi.com');
+  assert.equal(config({...production,OM_BASE_URL:'https://test.example/'}).origin,'https://test.example');
+  assert.throws(()=>config({...production,OM_BASE_URL:'http://test.example/'}));
+});

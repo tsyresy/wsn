@@ -1,13 +1,28 @@
 import { randomBytes } from 'node:crypto';
 
 export const prices = {standard:10000, pro:30000};
-export function config(env) {
+export function mode(env) {
   const online = ['production','preview'].includes(env.VERCEL_ENV) || (!env.VERCEL_ENV && env.NODE_ENV==='production');
-  const prefix = online ? 'OM_PROD_' : 'OM_DEV_';
-  const sandbox = !online || env.VERCEL_ENV==='preview' || env.OM_SANDBOX!=='false';
-  const base = new URL(env.OM_BASE_URL || env.VITE_SITE_URL || 'https://woosensi.com');
-  const [id,secret,merchant] = ['CLIENT_ID','CLIENT_SECRET','MERCHANT_KEY'].map(name=>env[prefix+name]?.trim());
-  if (!id || !secret || !merchant || base.protocol!=='https:') throw Error('configuration');
+  const sandbox = !online || env.VERCEL_ENV==='preview' || env.OM_SANDBOX?.trim()!=='false';
+  return {sandbox, online};
+}
+export function config(env) {
+  const {sandbox,online}=mode(env);
+  const fields=['CLIENT_ID','CLIENT_SECRET','MERCHANT_KEY'];
+  const read=prefix=>fields.map(name=>env[prefix+name]?.trim());
+  let prefix=online?'OM_PROD_':'OM_DEV_';
+  // Accepter un jeu DEV complet en sandbox uniquement, sans mélanger les identifiants.
+  if(online&&sandbox&&!read(prefix).some(Boolean)&&read('OM_DEV_').every(Boolean))prefix='OM_DEV_';
+  const [id,secret,merchant]=read(prefix);
+  const missing=fields.filter(name=>!env[prefix+name]?.trim()).map(name=>prefix+name);
+  if(missing.length)throw Error('config:'+missing.join(', '));
+  const origin=env.OM_BASE_URL?.trim()||env.VITE_SITE_URL?.trim()||'https://www.woosensi.com';
+  let base;
+  try {base=new URL(origin)}catch{throw Error('config:OM_BASE_URL')}
+  if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash)
+    throw Error('config:OM_BASE_URL');
+  // Le domaine nu redirige en 308. Orange doit joindre directement la destination du POST.
+  if(base.origin==='https://woosensi.com')base.hostname='www.woosensi.com';
   return {sandbox, merchant, id, secret, origin:base.origin,
     endpoint:'https://api.orange.com/orange-money-webpay/'+(sandbox?'dev':'mg')+'/v1/'};
 }

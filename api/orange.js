@@ -1,9 +1,19 @@
 import {createClient} from '@supabase/supabase-js';
-import {config, checkout, newOrder, verify, prices} from '../server/orange.mjs';
+import {mode, config, checkout, newOrder, verify, prices} from '../server/orange.mjs';
 
+// WebPay n'utilise que Auth et REST. Éviter l'initialisation WebSocket de Realtime sous Node 20.
+class NoRealtime {
+  constructor(){throw Error('Realtime disabled for WebPay');}
+}
+function supabaseClient(url,key,headers={}){
+  return createClient(url,key,{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+    global:{headers},realtime:{transport:NoRealtime}
+  });
+}
 async function value(query){
   const {data,error}=await query;
-  if(error)throw Error('database');
+  if(error)throw Error('database:'+String(error.code||'unknown'));
   return data;
 }
 async function jsonBody(req){
@@ -16,36 +26,54 @@ async function jsonBody(req){
   return JSON.parse(body);
 }
 export default async function handler(req,res){
-  const env=process.env;
+  return handlePayment(req,res,process.env);
+}
+export async function handlePayment(req,res,env){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','application/json');
   const send=(code,data)=>{res.statusCode=code;res.end(JSON.stringify(data));};
   const fail=(status,error)=>send(status,{error});
   if(req.method!=='POST')return fail(405,'POST requis.');
+  const action=new URL(req.url,'http://localhost').searchParams.get('action');
+  if(!['options','notify','create','status'].includes(action))return fail(400,'Action inconnue.');
+  // Le mode est public. Aucun identifiant ni opération de paiement pour afficher les offres.
+  if(action==='options')return send(200,{sandbox:mode(env).sandbox});
+  let stage='request';
   try {
-    const c=config(env);
-    const action=new URL(req.url,c.origin).searchParams.get('action');
-    const db=createClient(env.VITE_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,
-      {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const body=await jsonBody(req);
-    let order;
+    const url=env.VITE_SUPABASE_URL?.trim()||env.SUPABASE_URL?.trim();
+    const serviceKey=env.SUPABASE_SERVICE_ROLE_KEY?.trim()||env.SUPABASE_SECRET_KEY?.trim();
+    const publicKey=env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+    let user,profile,order;
     if(action==='notify'){
-      // Le jeton identifie la commande mais ne prouve jamais le paiement.
       if(typeof body?.notif_token!=='string'||!body.notif_token)return fail(400,'Notification incorrecte.');
-      order=await value(db.from('om_orders').select('*').eq('notif_token',body.notif_token).maybeSingle());
     }else{
       const bearer=req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
       if(!bearer)return fail(401,'Connexion requise.');
-      const {data:{user},error}=await db.auth.getUser(bearer);
-      if(error||!user)return fail(401,'Session expirée.');
-      const client=createClient(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        {global:{headers:{Authorization:'Bearer '+bearer}},auth:{persistSession:false,autoRefreshToken:false}});
-      const profile=await value(client.rpc('my_subscription'));
-      if(!profile||profile.suspended||profile.role==='admin')return fail(403,'Abonnement indisponible.');
-      if(action==='options')return send(200,{sandbox:c.sandbox});
+      stage='auth';
+      if(!url||!publicKey)throw Error('config:VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY');
+      const client=supabaseClient(url,publicKey,{Authorization:'Bearer '+bearer});
+      const result=await client.auth.getUser(bearer);
+      user=result.data.user;
+      if(result.error||!user)return fail(401,'Session expirée. Reconnecte-toi.');
+      stage='profile';
+      profile=await value(client.rpc('my_subscription'));
+      if(!profile||profile.id!==user.id||profile.suspended||profile.role==='admin')return fail(403,'Abonnement indisponible.');
+    }
+    stage='configuration';
+    if(!url)throw Error('config:VITE_SUPABASE_URL');
+    if(!serviceKey)throw Error('config:SUPABASE_SERVICE_ROLE_KEY');
+    const c=config(env);
+    const db=supabaseClient(url,serviceKey);
+    stage='orders';
+    if(action==='notify'){
+      // Le jeton identifie la commande mais ne prouve jamais le paiement.
+      order=await value(db.from('om_orders').select('*').eq('notif_token',body.notif_token).maybeSingle());
+    }else{
       if(action==='create'){
         if(!Object.hasOwn(prices,body?.plan)||typeof body.plan!=='string')return fail(400,'Formule invalide.');
         if(profile.plan==='pro'&&body.plan==='standard')return fail(409,'Attends la fin de ton abonnement Pro.');
+        if(c.sandbox&&!env.OM_TEST_USER_IDS?.trim())throw Error('config:OM_TEST_USER_IDS');
         if(c.sandbox&&!env.OM_TEST_USER_IDS?.split(',').map(id=>id.trim()).includes(user.id))
           return fail(403,'Orange Money est en test. Seuls les comptes de test autorisés peuvent payer.');
         if(c.sandbox&&profile.plan!=='free'&&!profile.test_access)return fail(409,'Abonnement réel actif.');
@@ -55,20 +83,33 @@ export default async function handler(req,res){
         if(recent.length>=4)return fail(429,'Patiente une minute avant de réessayer.');
         order=newOrder(user.id,body.plan,c.sandbox);
         await value(db.from('om_orders').insert(order));
+        stage='webpayment';
         const {url,pay_token,notif_token}=await checkout(c,order);
+        stage='save';
         await value(db.from('om_orders').update({pay_token,notif_token}).eq('id',order.id).select('id').single());
-        return send(200,{url,id:order.id});
+        return send(200,{url,id:order.id,sandbox:order.sandbox,amount:order.amount,returnOrigin:c.origin});
       }
       if(action!=='status'||typeof body?.id!=='string'||!/^[a-f0-9]{24}$/.test(body.id))return fail(400,'Commande invalide.');
       order=await value(db.from('om_orders').select('*').eq('id',body.id).eq('user_id',user.id).maybeSingle());
     }
     if(!order)return fail(404,'Commande introuvable.');
     if(order.paid_at)return send(200,{status:'paid'});
+    stage='transactionstatus';
     const result=await verify(c,order);
+    stage='settlement';
     if(result.status==='paid')await value(db.rpc('wsn_settle',{order_ref:order.id,txn:result.txn}));
     // Demander une nouvelle notification en cas de décalage entre les deux API.
     return send(action==='notify'&&result.status==='pending'?503:200,{status:result.status});
-  }catch{
-    return fail(503,'Paiement indisponible. Vérifie le statut avant toute nouvelle tentative.');
+  }catch(error){
+    const reason=error instanceof Error?error.message:'';
+    // Aucun corps de requête, jeton, URL privée ni réponse brute dans les journaux.
+    const code=/^(config:[A-Z_, ]+|database:[A-Z0-9_]+|Orange HTTP [0-9]{3})$/.test(reason)?reason:'unavailable';
+    console.error('[WebPay]',action,stage,code);
+    if(stage==='request')return fail(400,'Requête invalide.');
+    if(code.startsWith('config:'))return fail(503,'Configuration serveur à vérifier ('+code.slice(7)+').');
+    if(stage==='webpayment')return fail(502,'Orange Money n’a pas fourni de lien de paiement. Réessaie plus tard.');
+    if(stage==='orders'||stage==='save')return fail(503,'Accès aux commandes de paiement indisponible. Contacte l’équipe Woosensi.');
+    if(stage==='profile'||stage==='auth')return fail(503,'Impossible de vérifier ton compte. Réessaie dans un instant.');
+    return fail(503,'Confirmation en attente. Vérifie le statut avant toute nouvelle tentative.');
   }
 }

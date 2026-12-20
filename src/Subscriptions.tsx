@@ -1,5 +1,8 @@
-import {useEffect,useState} from 'react';
-import {Alert,Button,Dialog,DialogContent,DialogTitle,DialogActions,TextField} from '@mui/material';
+import CloseRounded from '@mui/icons-material/CloseRounded';
+import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import {useEffect,useRef,useState} from 'react';
+import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle,DialogActions,TextField} from '@mui/material';
 import {supabase} from './supabase';
 import Brand from './Brand';
 import './subscriptions.css';
@@ -40,10 +43,21 @@ async function payment(action:string,token:string,body:object={}){
   if(!res.ok)throw Error(data.error||'Vérification impossible.');
   return data;
 }
+type Checkout={id:string;url:string;sandbox:boolean;amount:number;returnOrigin:string;name:string};
+function PaymentMode({sandbox}:{sandbox:boolean}){
+  return <Chip className={sandbox?'om-test':'om-live'} size="small"
+    icon={sandbox?<ScienceOutlined/>:<LockOutlined/>}
+    label={sandbox?'Test · Aucun débit':'Paiement réel'}/>;
+}
 const params=new URLSearchParams(location.search);
 export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:()=>void}){
   const [open,setOpen]=useState(params.has('plan')&&p.role!=='admin');
   const [sandbox,setSandbox]=useState<boolean>();
+  const [optionsRetry,retryOptions]=useState(0);
+  const [checkout,setCheckout]=useState<Checkout|null>(null);
+  const [showFrame,setShowFrame]=useState(false);
+  const frame=useRef<HTMLIFrameElement>(null);
+  const [cancelled,setCancelled]=useState(params.has('cancel'));
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [issue,setIssue]=useState('');
@@ -57,7 +71,20 @@ export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:
     let active=true;
     payment('options',token).then(d=>{if(active)setSandbox(d.sandbox)}).catch(e=>{if(active)setIssue(e.message)});
     return ()=>{active=false};
-  },[open,token]);
+  },[open,token,optionsRetry]);
+  useEffect(()=>{
+    if(!checkout||!showFrame)return;
+    function receive(event:MessageEvent){
+      if(!checkout||event.source!==frame.current?.contentWindow||event.origin!==checkout.returnOrigin||
+        event.data?.type!=='woosensi-webpay-return')return;
+      setCancelled(event.data.cancel===true);
+      setShowFrame(false);
+      setCheckout(null);
+      setRetry(n=>n+1);
+    }
+    window.addEventListener('message',receive);
+    return ()=>window.removeEventListener('message',receive);
+  },[checkout,showFrame]);
   useEffect(()=>{
     if(!order)return;
     let active=true, timer:number, attempts=0;
@@ -66,25 +93,29 @@ export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:
         const data=await payment('status',token,{id:order});
         if(!active)return;
         if(data.status==='pending'){
-          setMessage(params.has('cancel')?'Paiement interrompu. Aucun règlement confirmé.':'Confirmation Orange Money en attente.');
-          if(++attempts<5&&!params.has('cancel'))timer=window.setTimeout(check,6000);
+          setMessage(cancelled?'Paiement interrompu. Aucun règlement confirmé.':'Confirmation Orange Money en attente.');
+        }else if(data.status==='paid'||data.status==='failed'){
+          if(data.status==='paid'){reload();setMessage('Paiement confirmé. Abonnement actualisé.');}
+          else setMessage('Paiement non validé.');
+          localStorage.removeItem(key);setOrder(null);setCheckout(null);setShowFrame(false);
+          history.replaceState(null,'',location.pathname);
           return;
         }
-        if(data.status==='paid'){reload();setMessage('Paiement confirmé. Abonnement actualisé.');}
-        else setMessage('Paiement non validé.');
-        localStorage.removeItem(key);setOrder(null);
-        history.replaceState(null,'',location.pathname);
       }catch(e){if(active)setMessage((e as Error).message)}
+      if(active&&!cancelled&&++attempts<(showFrame?30:5))timer=window.setTimeout(check,showFrame?10000:6000);
     }
     void check();
     return ()=>{active=false;clearTimeout(timer)};
-  },[order,retry,token]);
+  },[order,retry,token,showFrame,cancelled]);
   async function buy(plan:string){
     setBusy(true);setIssue('');
     try{
       const result=await payment('create',token,{plan,sandbox});
+      if(result.sandbox!==sandbox||typeof result.sandbox!=='boolean')throw Error('Mode de paiement modifié. Recharge les offres.');
       localStorage.setItem(key,result.id);
-      location.assign(result.url);
+      setCheckout({...result,name:plans.find(a=>a.id===plan)?.name});
+      setOrder(result.id);setCancelled(false);setBusy(false);setOpen(false);
+      setMessage('En attente de confirmation Orange Money.');setShowFrame(true);
     }catch(e){setIssue((e as Error).message);setBusy(false)}
   }
   return <>
@@ -93,22 +124,38 @@ export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:
         <small>{p.expires_at?'Fin le '+date(p.expires_at):p.role==='admin'?'Sans échéance':'Cycle de 30 jours'}</small></div>
       {p.role!=='admin'&&<>
         <div><b>{usage(p)}</b><small>Renouvellement des quotas le {date(p.reset_at)}</small></div>
-        <Button variant="contained" onClick={()=>setOpen(true)}>{p.plan==='pro'?'Renouveler':'Changer de formule'}</Button>
+        <Button variant="contained" onClick={()=>checkout?setShowFrame(true):setOpen(true)}>{checkout?'Reprendre le paiement':p.plan==='pro'?'Renouveler':'Changer de formule'}</Button>
       </>}
     </section>
+    {checkout&&<Dialog open={showFrame} onClose={()=>setShowFrame(false)} fullWidth maxWidth="sm"
+      aria-labelledby="om-title" className="om-dialog">
+      <div className="om-head">
+        <div><h2 id="om-title">Orange Money</h2>
+          <small>{checkout.name} · {checkout.amount.toLocaleString('fr-FR')} MGA · 30 jours</small></div>
+        <PaymentMode sandbox={checkout.sandbox}/>
+        <IconButton onClick={()=>setShowFrame(false)} aria-label="Fermer le paiement"><CloseRounded/></IconButton>
+      </div>
+      <iframe ref={frame} className="om-frame" title="Paiement sécurisé Orange Money" src={checkout.url}
+        referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin"/>
+      <div className="om-footer">
+        <span role="status">{message}</span>
+        <Button color="secondary" onClick={()=>setRetry(n=>n+1)}>Vérifier</Button>
+        <Button onClick={()=>{setShowFrame(false);setCheckout(null)}}>Quitter</Button>
+      </div>
+    </Dialog>}
     {message&&<Alert severity="info" action={order?<Button onClick={()=>setRetry(n=>n+1)}>Vérifier</Button>:undefined}>{message}</Alert>}
     <Dialog open={open} onClose={()=>!busy&&setOpen(false)} fullWidth maxWidth="sm">
-      <DialogTitle>Abonnement Orange Money</DialogTitle>
+      <DialogTitle className="om-offer-title">Abonnement Orange Money {sandbox!==undefined&&<PaymentMode sandbox={sandbox}/>}</DialogTitle>
       <DialogContent>
         <p>Une simulation est comptée à l’enregistrement. Le passage à un achat payé compte comme un colis. Supprimer une entrée ne restitue pas de crédit.</p>
         {sandbox&&<Alert severity="warning">Mode test Orange Money. Aucun paiement réel. Accès réservé aux comptes de test.</Alert>}
-        {issue&&<Alert severity="error">{issue}</Alert>}
+        {issue&&<Alert severity="error" action={sandbox===undefined?<Button onClick={()=>retryOptions(n=>n+1)}>Réessayer</Button>:undefined}>{issue}</Alert>}
         <p>Chaque paiement couvre 30 jours. Sans renouvellement, tu repasses en Free. Tes colis restent accessibles.</p>
         {p.plan==='standard'&&<p>Le passage à Pro démarre immédiatement un nouveau cycle de 30 jours et remplace la période Standard restante.</p>}
         {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>
           <div key={a.id} className="sub-option">
             <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small></div>
-            <Button disabled={busy||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer'} {a.name}</Button>
+            <Button disabled={busy||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}</Button>
           </div>)}
         <small>Un renouvellement de la même formule ajoute 30 jours à sa date de fin. Les quotas restent sur des cycles de 30 jours.</small>
       </DialogContent>

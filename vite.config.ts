@@ -39,12 +39,14 @@ function seoMetadata(env: Record<string, string>): Plugin {
     enforce: 'post',
     configureServer(server) {
       // Middleware de développement uniquement, aucun secret intégré au client.
-      const local = loadEnv(server.config.mode, process.cwd(), ['OM_', 'SUPABASE_SERVICE_ROLE_KEY','VITE_SUPABASE_']);
-      for (const [key,val] of Object.entries(local)) process.env[key] ??= val;
+      const local = loadEnv(server.config.mode, process.cwd(), ['OM_', 'SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','VITE_SUPABASE_','VITE_SITE_URL']);
+
       server.middlewares.use(async (req,res,next)=>{
         if (req.url?.split('?')[0] !== '/api/orange') return next();
-        const {default: handler} = await server.ssrLoadModule('/api/orange.js');
-        await handler(req,res);
+        try {
+          const {handlePayment} = await server.ssrLoadModule('/api/orange.js');
+          await handlePayment(req,res,{...local,VERCEL_ENV:'development'});
+        } catch (error) { next(error); }
       });
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0];

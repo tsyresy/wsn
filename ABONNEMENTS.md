@@ -25,7 +25,7 @@ Dans Settings → Environment Variables, conserver les variables publiques Supab
 | OM_PROD_MERCHANT_KEY | Merchant Key DEV pendant les essais en ligne |
 | OM_SANDBOX | true pendant les essais |
 | OM_TEST_USER_IDS | UUID d’un compte **utilisateur** de test, ou plusieurs UUID séparés par des virgules |
-| OM_BASE_URL | https://woosensi.com ou l’origine HTTPS publique du déploiement testé |
+| OM_BASE_URL | https://www.woosensi.com ou l’origine HTTPS publique du déploiement testé |
 
 En local, ajouter aussi `SUPABASE_SERVICE_ROLE_KEY` et `OM_TEST_USER_IDS` au fichier .env ignoré. Les variables locales `OM_DEV_CLIENT_ID`, `OM_DEV_CLIENT_SECRET`, `OM_DEV_MERCHANT_KEY` sont utilisées par npm run dev. Les deux groupes de clés de ce poste sont initialisés avec les valeurs DEV. Seules les fonctions serveur accèdent à ces variables. Les clés en ligne doivent être renseignées manuellement sur Vercel. Pour tester un retour en local, utiliser une origine de test HTTPS accessible à Orange et reliée au même serveur et à la même base.
 
@@ -33,7 +33,7 @@ En local, ajouter aussi `SUPABASE_SERVICE_ROLE_KEY` et `OM_TEST_USER_IDS` au fic
 
 Le serveur indique les URL à Orange lors de chaque demande. Si Orange demande une URL à autoriser ou à enregistrer, fournir le point de notification public en POST :
 
-`https://woosensi.com/api/orange?action=notify`
+`https://www.woosensi.com/api/orange?action=notify`
 
 Le retour et l’annulation utilisent `/connexion?order=...` et `/connexion?order=...&cancel=1`. Ne pas placer de protection Vercel exigeant une connexion sur l’URL de notification. Aucun webhook de base de données Supabase n’est requis. Les notifications sont corrélées par notif_token, puis le serveur interroge transactionstatus avec la référence, le montant et le jeton conservés en base. Seule une réponse SUCCESS avec identifiant de transaction déclenche l’attribution. Le retour navigateur seul n’accorde rien. En cas de statut en attente, utiliser Vérifier avant de relancer un paiement.
 
@@ -61,3 +61,10 @@ from public.om_orders order by created_at desc limit 20;
 ```
 
 Une date paid_at non nulle confirme l’attribution atomique de l’abonnement. Une commande sans date de paiement peut être en attente, abandonnée ou en échec. En cas de doute, rapprocher le règlement du relevé marchand avant de donner des droits manuellement. Ne jamais exécuter le fichier tests/subscriptions.sql sur le projet Supabase réel. Ce test utilise un schéma Auth simulé.
+
+### Diagnostic en local
+
+- L’ouverture des offres lit seulement le mode du serveur. Avec npm run dev, la réponse à POST /api/orange?action=options doit être HTTP 200 avec sandbox à true.
+- Pour créer une commande, compléter dans .env SUPABASE_SERVICE_ROLE_KEY (ou la clé serveur SUPABASE_SECRET_KEY) et OM_TEST_USER_IDS avec l’UUID du compte utilisateur connecté. Relancer Vite après modification si nécessaire. Ne jamais préfixer ces deux variables par VITE_.
+- Choisir une formule dans Woosensi. WebPay s’ouvre dans un cadre intégré avec la pastille Test ou Paiement réel, selon le mode de la commande côté serveur. Le montant reste affiché en MGA. La croix permet de reprendre la commande depuis le tableau de bord, tant que la page reste ouverte. Après le test, cliquer sur Vérifier si nécessaire. La vérification interroge Orange côté serveur et ne dépend pas de la réception du webhook.
+- Orange ne peut pas joindre localhost. Pour un test du webhook, configurer OM_BASE_URL avec une origine HTTPS publique desservant cette version de l’API et reliée à la même base. Le chemin de notification est transmis par la requête WebPay, sans Database Webhook Supabase.
