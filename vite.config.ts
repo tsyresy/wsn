@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -119,6 +120,11 @@ function seoMetadata(env: Record<string, string>): Plugin {
 }
 
 export default defineConfig(({mode}) => ({
+  define: {
+    'import.meta.env.VITE_PORTRAIT_VERSION': JSON.stringify(
+      createHash('sha256').update(readFileSync('public/Assets/Mahay Tsy Resy.jpg')).digest('hex').slice(0, 12)
+    ),
+  },
   server: {fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/Orange Money/**','**/admin.local.sql']}},
   plugins: [react(), seoMetadata(loadEnv(mode, process.cwd(), 'VITE_'))],
 }));

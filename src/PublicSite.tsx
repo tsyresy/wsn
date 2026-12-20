@@ -73,7 +73,7 @@ function About(){
     <p>Woosensi réunit tes références, les frais de ton transitaire et ton taux de change. Tu peux préparer ton prix de revente avant même de passer commande.</p>
     <p>Les dates du trajet sont des estimations. Vérifie les étapes auprès du transporteur, puis confirme-les dans ton espace.</p>
     <a className="ws-btn" href="/demo">Explorer la démo <Arrow/></a></div>
-    <article className="ws-panel ws-person"><img src="/Assets/Mahay Tsy Resy.jpg" alt="Mahay Tsy Resy"/><h2>Mahay Tsy Resy</h2><p>Développeur de Woosensi</p><span>Une application créée par <b>Waviloid Studio</b></span></article>
+    <article className="ws-panel ws-person"><img src={`/Assets/Mahay%20Tsy%20Resy.jpg?v=${import.meta.env.VITE_PORTRAIT_VERSION}`} alt="Mahay Tsy Resy"/><h2>Mahay Tsy Resy</h2><p>Développeur de Woosensi</p><span>Une application créée par <b>Waviloid Studio</b></span></article>
   </section>;
 }
 function Contact(){
