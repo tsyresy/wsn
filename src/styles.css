@@ -358,3 +358,6 @@
 @media(max-width:800px) {
   .auth-story>p {display:block;font-size:15px;line-height:1.65;max-width:none;margin-bottom:0}
 }
+
+a.brand {color:inherit;text-decoration:none;width:fit-content}
+a.brand:focus-visible {outline:3px solid #f77127;outline-offset:4px;border-radius:6px}

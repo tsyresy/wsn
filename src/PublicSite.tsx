@@ -1,3 +1,4 @@
+import Brand from './Brand';
 import {useState} from 'react';
 import {ArrowForwardRounded as Arrow, CheckRounded, CloseRounded, MenuRounded, PlayArrowRounded, PublicRounded, EastRounded, ContentCopyRounded} from '@mui/icons-material';
 import {DEFAULT_MODES, money} from './domain';
@@ -17,11 +18,8 @@ const plans = [
   {name:'Pro', price:30000, limit:300, intro:'Pour gérer un stock important.'},
 ];
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim() || 'contact.woosensi@waviloidstudio.com';
-const route = location.pathname.replace(/\/+$/, '') || '/';
+const route = location.pathname.replace('/index.html', '/').replace(/\/+$/, '') || '/';
 
-function Brand(){
-  return <a className="brand" href="/"><span className="logo-crop"><img src="/woosensi-logo.png" alt=""/></span>woosensi<span className="brand-dot">.</span></a>;
-}
 function Estimator(){
   const [modeId,setMode]=useState('air');
   const [quantity,setQuantity]=useState('2');
