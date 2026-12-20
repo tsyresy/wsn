@@ -1,0 +1,93 @@
+# Woosensi
+
+Première version locale React + TypeScript + MUI + Supabase. Gestion de colis Chine–Madagascar, calculs indicatifs, simulation, prix de revente et suivi prévisionnel avec confirmation.
+
+## Démarrer
+
+Prérequis : Node.js 22.x et npm. La version majeure est définie dans `.nvmrc` et `package.json`, identique pour Vercel.
+
+```sh
+nvm use
+npm ci
+npm run dev
+```
+
+L'adresse locale est affichée dans le terminal. Si NVM est absent, utiliser directement une installation Node.js 22.x. Sans clés Supabase, la page de connexion propose une démonstration explicite. Les données de démonstration sont temporaires, conservées uniquement en mémoire et jamais envoyées à Supabase.
+
+## Configurer Supabase
+
+1. Créer un projet Supabase.
+2. Exécuter `supabase/schema.sql` une fois dans le SQL Editor. Il crée les tables et les politiques RLS : chaque utilisateur ne peut accéder qu'à ses propres données.
+3. Renseigner le fichier `.env` présent à la racine avec `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique publishable, ou ancienne clé anon). Ne jamais utiliser une clé secret ou service_role côté navigateur.
+4. Dans Authentication → URL Configuration, définir l'URL du site et autoriser l'URL locale affichée par Vite pour les redirections. Ajouter l'URL finale lors du déploiement.
+5. Activer la connexion e-mail/mot de passe. Pour Woosensi, la confirmation e-mail à l'inscription est désactivée selon la décision validée. L'envoi des e-mails reste nécessaire à la récupération du mot de passe.
+6. Redémarrer Vite. Créer un compte, puis se connecter.
+
+Inscription, connexion, déconnexion et réinitialisation du mot de passe sont implémentées. Leur validation réelle exige un projet Supabase configuré. Vérifier avec deux comptes que les colis et paramètres sont bien isolés avant mise en production.
+
+## Hébergement Vercel
+
+Vercel sert directement les fichiers statiques générés par Vite. Le fichier `vercel.json` configure l'installation reproductible, la compilation et le routage de l'application.
+
+| Paramètre | Valeur |
+| --- | --- |
+| Framework | Vite |
+| Root Directory | Racine du projet |
+| Node.js | 22.x |
+| Install Command | `npm ci --include=dev` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+1. Importer manuellement le dépôt [tsyresy/wsn](https://github.com/tsyresy/wsn) dans Vercel.
+2. Dans Project Settings → Environment Variables, renseigner `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` pour l'environnement Production. Pour Preview, renseigner les valeurs correspondant au projet Supabase prévu pour les essais.
+3. Une fois le site déployé, dans Supabase → Authentication → URL Configuration, mettre son adresse HTTPS de production dans Site URL et ajouter les origines locales et les URL Preview autorisées dans Redirect URLs. Utiliser les URL exactes en production ; pour des Preview répétées, utiliser au besoin un motif limité au compte ou à l'équipe Vercel.
+4. Après un changement de variable Vercel, reconstruire/redéployer le site, car Vite intègre ces variables au bundle pendant la compilation.
+
+Le fichier `.env` local reste privé et ne doit pas être téléversé. Les deux variables `VITE_` ci-dessus sont publiques par conception : utiliser exclusivement la clé publishable (ou anon historique), jamais une clé secrète. Les fichiers de référence Excel et images ainsi que le journal local `historique.md` sont exclus du dépôt et des téléversements Vercel ; le logo utilisé par l'application est dans `public/`.
+
+Documentation : [Vite sur Vercel](https://vercel.com/docs/frameworks/frontend/vite), [versions Node.js sur Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), [redirections Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls).
+
+## Règles métier
+
+- Une commande = un colis ; achat stock ou client.
+- Prix d'achat en RMB converti avec le taux mémorisé du colis.
+- Transport calculé au poids ou volume exact ; saisie g/kg et dimensions en cm.
+- Surplus initial : 0,2 % des frais de transport, configurable.
+- Total dépensé = achat converti + transport + surplus + livraison Chine + autres frais.
+- Simulation : « Total dépensé (coût prévisionnel) ». Aucun indicateur « reste à payer ».
+- Les montants sont affichés à l'ariary ; le calcul du transport conserve les décimales. Le prix suggéré est arrondi à l'ariary supérieur pour atteindre au moins l'objectif.
+- Prix suggéré = total × (1 + objectif), objectif minimum 50 %. Prix de revente réel libre, avec avertissement s'il est inférieur au seuil.
+- Arrivée prévue = départ estimé ou confirmé de Chine + délai en jours calendaires. Elle est calculée à partir du passage vers Madagascar.
+- Les paramètres appartiennent au compte. Modifier les tarifs/délais actualise les estimations. Modifier le taux global ne change pas le taux des anciens colis.
+- Les totaux du tableau de bord incluent les achats prévus ; les colis dont le transport est inconnu sont explicitement exclus des sommes.
+
+## Suivi externe
+
+À la création, le statut est « Payé » : saisir la référence de commande et la date/heure du paiement en GMT+3. Le simulateur permet de garder un achat à prévoir.
+
+- Paiement + 24 h : livraison en Chine, demande du numéro de tracking unique.
+- Paiement + 60 h : arrivée estimée à l'entrepôt.
+- Arrivée à l'entrepôt + 7 jours : départ estimé vers Madagascar et calcul de l'arrivée selon le mode d'expédition.
+- À la date d'arrivée prévue : alerte pour vérifier la réception.
+
+Les statuts estimés s'actualisent à l'ouverture de l'application, au retour au premier plan et toutes les 30 secondes tant qu'elle est ouverte. Chaque étape est confirmée dans l'ordre et enregistrée dans Supabase. Les dates effectives peuvent être corrigées lors de la confirmation, ce qui actualise les échéances. Les notifications sont internes à l'application. Les anciens colis conservent leurs dates (une date sans heure est interprétée à minuit GMT+3). Le suivi utilise une seule référence de tracking avec liens externes. L'ancien champ de tracking international est conservé pour compatibilité des données. Aucune API de suivi connectée à ce stade.
+
+## Vérifications
+
+```sh
+npm test
+npm run build
+```
+
+Tests métier : poids exact, seuil maritime, surplus, frais, change mémorisé, marge minimum, dates et données manquantes. Consulter `historique.md` pour les vérifications effectivement réalisées et les limites connues.
+
+## Structure
+
+- `src/domain.ts` : calculs et règles métier.
+- `src/App.tsx` : accueil, gestion et persistance.
+- `src/ParcelForm.tsx`, `src/ParcelDetail.tsx`, `src/SettingsDialog.tsx` : écrans métier.
+- `src/Auth.tsx`, `src/supabase.ts` : connexion Supabase.
+- `supabase/schema.sql` : schéma et accès par utilisateur.
+- `historique.md` : journal du projet à lire en début de session.
+
+Références techniques : [MUI](https://mui.com/material-ui/getting-started/installation/) et [Supabase React](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs).

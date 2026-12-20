@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { Alert, Button, TextField } from '@mui/material';
+import { journeyInput, journeyTime, trackingNumber, validateParcel, type JourneyStep, type Parcel, type Settings } from './domain';
+
+const prompts: Partial<Record<Parcel['status'], string>> = {
+  'En livraison en Chine': 'Vérifie que le fournisseur a expédié le colis et indique son numéro de tracking.',
+  'À l’entrepôt': 'Vérifie que le colis est bien arrivé à l’entrepôt chinois.',
+  'Vers Madagascar': 'Vérifie que le colis a quitté l’entrepôt en direction de Madagascar.',
+  'Arrivé à Madagascar': 'Vérifie que le colis est arrivé à Madagascar.',
+  'Récupéré': 'Confirme que le colis a été récupéré.',
+};
+
+export default function JourneyConfirmation({p, step, settings, onSave, onCancel, due}: {
+  p: Parcel; step: JourneyStep; settings: Settings;
+  onSave: (p: Parcel) => Promise<void>; onCancel?: () => void; due: boolean;
+}) {
+  const [tracking, setTracking] = useState(trackingNumber(p));
+  const [date, setDate] = useState(journeyTime(step.at) > Date.now() ? journeyInput() : step.at);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const requiresTracking = step.status === 'En livraison en Chine';
+  const dateField = ({
+    'À l’entrepôt': 'warehouseAt',
+    'Vers Madagascar': 'departedAt',
+    'Arrivé à Madagascar': 'receivedAt',
+  } as const)[step.status as 'À l’entrepôt' | 'Vers Madagascar' | 'Arrivé à Madagascar'];
+
+  async function confirm() {
+    const next = {...p, status:step.status};
+    if (requiresTracking) {
+      if (!tracking.trim()) {
+        setError('Renseigne le numéro de tracking.');
+        return;
+      }
+      next.tracking = tracking.trim();
+    }
+    if (dateField) next[dateField] = date;
+    const issue = validateParcel(next, settings);
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await onSave(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Enregistrement impossible.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="journey-confirmation">
+    <Alert severity={due ? 'warning' : 'info'}>
+      <strong>{due ? 'Étape à vérifier' : 'Confirmer une étape'} · {step.status}</strong>
+      <div>{prompts[step.status]}</div>
+    </Alert>
+    {requiresTracking && <TextField required label="Numéro de tracking" value={tracking} onChange={e=>setTracking(e.target.value)} disabled={busy}/>}
+    {dateField && <TextField required label="Date et heure réelles (GMT+3)" type="datetime-local" value={date} disabled={busy} onChange={e=>setDate(e.target.value)} slotProps={{inputLabel:{shrink:true},htmlInput:{max:journeyInput()}}}/>}
+    {error && <Alert severity="error">{error}</Alert>}
+    <div className="journey-actions">
+      {onCancel && <Button disabled={busy} onClick={onCancel}>Annuler</Button>}
+      <Button variant="contained" disabled={busy} onClick={confirm}>{busy ? 'Enregistrement…' : 'Confirmer et enregistrer'}</Button>
+    </div>
+  </section>;
+}

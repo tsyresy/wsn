@@ -1,0 +1,12 @@
+# Seuls les fichiers utiles au build Vite sont envoyés par la CLI.
+/*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!tsconfig.json
+!vercel.json
+!.nvmrc
+!.vercelignore
+!src
+!public
