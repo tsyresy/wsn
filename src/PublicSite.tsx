@@ -1,3 +1,4 @@
+import {plans} from './Subscriptions';
 import Brand from './Brand';
 import {useState} from 'react';
 import {ArrowForwardRounded as Arrow, CheckRounded, CloseRounded, MenuRounded, PlayArrowRounded, PublicRounded, EastRounded, ContentCopyRounded} from '@mui/icons-material';
@@ -11,11 +12,6 @@ const features = [
   ['Fret aérien','Compare les délais et les frais au kilo pour les envois standard, express ou sensibles.'],
   ['Fret maritime','Calcule le volume de tes cartons et estime le coût du transport par bateau.'],
   ['Prix de revente','Convertis tes achats en ariary et fixe ton prix selon le bénéfice souhaité.'],
-];
-const plans = [
-  {name:'Gratuit', price:0, limit:10, intro:'Pour tes premiers achats en Chine.'},
-  {name:'Standard', price:10000, limit:60, intro:'Pour tes commandes régulières.'},
-  {name:'Pro', price:30000, limit:300, intro:'Pour gérer un stock important.'},
 ];
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim() || 'contact.woosensi@waviloidstudio.com';
 const route = location.pathname.replace('/index.html', '/').replace(/\/+$/, '') || '/';
@@ -59,14 +55,14 @@ function Pricing(){
   return <section className="ws-pricing ws-inner">
     <span className="ws-label">Abonnements mensuels</span><h1>Choisis ta <em>formule.</em></h1>
     <p>Les mêmes outils, selon le nombre de colis que tu gères chaque mois.</p>
-    <div className="ws-plans">{plans.map(({name,price,limit,intro})=><article key={name} className="ws-panel">
+    <div className="ws-plans">{plans.map(({id,name,price,limit,simulations,intro})=><article key={name} className="ws-panel">
       <h2>{name}</h2>
-      <strong>{new Intl.NumberFormat('fr-FR').format(price)} MGA <small>/ mois</small></strong>
+      <strong>{new Intl.NumberFormat('fr-FR').format(price)} MGA <small>/ 30 jours</small></strong>
       <p>{intro}</p>
-      <ul>{[limit+' colis par mois','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente'].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
-      <a className="ws-btn" href={price?'/contact?objet='+name:'/inscription'}>{price?'Contacter l’équipe':'Créer mon compte'} <Arrow/></a>
+      <ul>{[limit+' colis par cycle',simulations+' simulations par cycle','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente',...(price?['Export CSV des colis']:[]),...(id==='pro'?['Bilan des ventes et bénéfices']:[])].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
+      <a className="ws-btn" href={price?'/connexion?plan='+id:'/inscription'}>{price?'Choisir '+name:'Créer mon compte'} <Arrow/></a>
     </article>)}</div>
-    <p>Ces formules s’appliqueront aux comptes non administrateurs. Les quotas et les paiements ne sont pas encore actifs.</p>
+    <p>Chaque cycle dure 30 jours. Sans renouvellement via Orange Money, ton compte repasse en Free.</p>
     <a className="ws-link" href="/demo">Essayer la démo sans compte <Arrow/></a>
   </section>;
 }

@@ -10,3 +10,19 @@
 !.vercelignore
 !src
 !public
+
+!api
+!server
+
+# Exclure aussi les fichiers locaux sous les répertoires autorisés.
+**/.env*
+**/*.env
+**/*.local.sql*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.har
+**/credentials.json
+**/secrets.json
+**/Orange Money/**

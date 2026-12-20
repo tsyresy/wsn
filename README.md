@@ -115,4 +115,4 @@ Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. La connexion
 
 - `VITE_CONTACT_EMAIL` est l’adresse publique proposée dans la messagerie du visiteur. Par défaut, les demandes sont adressées à contact.woosensi@waviloidstudio.com. Le visiteur peut aussi copier son message.
 
-Les tarifs mensuels sont définis dans `src/PublicSite.tsx`. La facturation et le contrôle des abonnements ne sont pas activés.
+Les formules sont affichées dans `src/Subscriptions.tsx`. Voir [la procédure d’activation Supabase et Orange Money](ABONNEMENTS.md) avant tout déploiement de cette version.

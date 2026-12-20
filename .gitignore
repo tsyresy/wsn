@@ -46,3 +46,18 @@ service-account*.json
 /historique.md
 
 /Woosensi-logo.ico
+
+/Orange Money/
+
+/supabase/admin.local.sql
+*.local.sql
+*.local.sql.*
+*.env
+*.env.local
+*.jwk
+*.har
+*.http.log
+*credentials*.txt
+*CREDENTIALS*.txt
+/supabase/.temp/
+/supabase/.branches/

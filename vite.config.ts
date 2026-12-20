@@ -38,6 +38,14 @@ function seoMetadata(env: Record<string, string>): Plugin {
     name: 'woosensi-seo',
     enforce: 'post',
     configureServer(server) {
+      // Middleware de développement uniquement, aucun secret intégré au client.
+      const local = loadEnv(server.config.mode, process.cwd(), ['OM_', 'SUPABASE_SERVICE_ROLE_KEY','VITE_SUPABASE_']);
+      for (const [key,val] of Object.entries(local)) process.env[key] ??= val;
+      server.middlewares.use(async (req,res,next)=>{
+        if (req.url?.split('?')[0] !== '/api/orange') return next();
+        const {default: handler} = await server.ssrLoadModule('/api/orange.js');
+        await handler(req,res);
+      });
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0];
         if (path !== '/robots.txt' && path !== '/sitemap.xml') return next();
@@ -109,5 +117,6 @@ function seoMetadata(env: Record<string, string>): Plugin {
 }
 
 export default defineConfig(({mode}) => ({
+  server: {fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/Orange Money/**','**/admin.local.sql']}},
   plugins: [react(), seoMetadata(loadEnv(mode, process.cwd(), 'VITE_'))],
 }));
