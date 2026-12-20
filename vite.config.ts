@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -7,19 +8,25 @@ const pages = {
   'a-propos': ['À propos de Woosensi | Waviloid Studio', 'Découvre Woosensi, créée par Waviloid Studio et développée par Mahay Tsy Resy pour gérer tes achats de Chine à Madagascar.'],
 };
 
+const primaryUrl = 'https://woosensi.com/';
+
 function seoMetadata(env: Record<string, string>): Plugin {
-  const configuredUrl = env.VITE_SITE_URL?.trim();
-  const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const candidate = configuredUrl || (vercelDomain ? `https://${vercelDomain}` : '');
-  let siteUrl = '';
-  if (candidate) {
-    const url = new URL(candidate);
-    if (url.protocol !== 'https:' || url.username || url.password) {
-      throw new Error('VITE_SITE_URL doit être une URL HTTPS publique.');
-    }
-    siteUrl = `${url.origin}/`;
+  const url = new URL(env.VITE_SITE_URL?.trim() || primaryUrl);
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error('VITE_SITE_URL doit être une URL HTTPS publique.');
   }
+  const siteUrl = `${url.origin}/`;
   const preview = process.env.VERCEL_ENV === 'preview';
+  const readSeo = (name: string) => readFileSync('src/seo/' + name, 'utf8').replaceAll(primaryUrl, siteUrl);
+  const files = {
+    '/robots.txt': preview ? 'User-agent: *\nDisallow: /\n' : readSeo('robots.txt'),
+    '/sitemap.xml': readSeo('sitemap.xml'),
+  };
+  const locations = [...files['/sitemap.xml'].matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+  const expected = ['', ...Object.keys(pages)].map(slug => siteUrl + slug);
+  if (locations.length !== expected.length || expected.some(page => !locations.includes(page))) {
+    throw new Error('Le sitemap doit contenir exactement les pages publiques de Woosensi.');
+  }
 
   const verificationTags = [
     ['google-site-verification', env.VITE_GOOGLE_SITE_VERIFICATION],
@@ -30,6 +37,14 @@ function seoMetadata(env: Record<string, string>): Plugin {
   return {
     name: 'woosensi-seo',
     enforce: 'post',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split('?')[0];
+        if (path !== '/robots.txt' && path !== '/sitemap.xml') return next();
+        res.setHeader('Content-Type', (path === '/robots.txt' ? 'text/plain' : 'application/xml') + '; charset=utf-8');
+        res.end(files[path]);
+      });
+    },
     transformIndexHtml(html) {
       const tags: HtmlTagDescriptor[] = [];
       const imageUrl = siteUrl ? new URL('woosensi-social.jpg', siteUrl).href : '/woosensi-social.jpg';
@@ -86,18 +101,8 @@ function seoMetadata(env: Record<string, string>): Plugin {
           .replace(`property="og:url" content="${siteUrl}"`, `property="og:url" content="${siteUrl}${slug}"`);
         this.emitFile({type:'asset', fileName:slug+'.html', source});
       }
-      const sitemap = siteUrl && !preview;
-      this.emitFile({
-        type:'asset',
-        fileName:'robots.txt',
-        source:`User-agent: *\nAllow: /\n${sitemap ? `Sitemap: ${siteUrl}sitemap.xml\n` : ''}`,
-      });
-      if (sitemap) {
-        this.emitFile({
-          type:'asset',
-          fileName:'sitemap.xml',
-          source:`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['',...Object.keys(pages)].map(slug=>`  <url><loc>${siteUrl}${slug}</loc></url>`).join('\n')}\n</urlset>\n`,
-        });
+      for (const [path, source] of Object.entries(files)) {
+        this.emitFile({type:'asset', fileName:path.slice(1), source});
       }
     },
   };

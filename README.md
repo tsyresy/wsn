@@ -49,7 +49,7 @@ Documentation : [Vite sur Vercel](https://vercel.com/docs/frameworks/frontend/vi
 
 ## Référencement et partage
 
-Les métadonnées SEO et sociales sont définies dans `index.html`. Le build Vite ajoute l'URL canonique, les URL absolues de partage et le sitemap XML à partir de `VITE_SITE_URL` ou, à défaut, de `VERCEL_PROJECT_PRODUCTION_URL` fourni par Vercel. Les déploiements Preview ne sont pas indexables. L'accueil public explique l'application, sans publier les données privées des comptes.
+Les métadonnées SEO et sociales sont définies dans `index.html`. Le build Vite ajoute l'URL canonique, les URL absolues de partage et le sitemap XML avec `https://woosensi.com/` comme domaine canonique, y compris sur `woosensi.waviloidstudio.com`. La variable facultative `VITE_SITE_URL` permet de remplacer ce domaine. Les déploiements Preview ne sont pas indexables. L'accueil public explique l'application, sans publier les données privées des comptes.
 
 Variables facultatives dans Vercel → Environment Variables :
 
@@ -60,7 +60,9 @@ Variables facultatives dans Vercel → Environment Variables :
 | `VITE_META_DOMAIN_VERIFICATION` | Jeton de vérification de domaine Meta |
 | `VITE_BING_SITE_VERIFICATION` | Jeton Microsoft Bing Webmaster Tools |
 
-Après configuration, redéployer et soumettre `sitemap.xml` depuis Google Search Console. Le modèle de code Meta Pixel est commenté dans `index.html`, avec l'emplacement de l'ID à renseigner. Il n'envoie aucune donnée actuellement ; prévoir son activation sur les pages publiques autorisées avec le consentement adéquat. Le favicon et l'image de partage dérivent du logo existant.
+Les fichiers `src/seo/robots.txt` et `src/seo/sitemap.xml` sont servis à la racine en développement et copiés à la racine de `dist` à la compilation. Les robots, y compris OAI-SearchBot, peuvent explorer les pages publiques. Les exclusions de parcours ne remplacent pas l’authentification. Toute nouvelle page publique doit être ajoutée au sitemap et à la liste des pages de Vite.
+
+Après configuration, redéployer et soumettre `https://woosensi.com/sitemap.xml` depuis Google Search Console. Le modèle de code Meta Pixel est commenté dans `index.html`, avec l'emplacement de l'ID à renseigner. Il n'envoie aucune donnée actuellement ; prévoir son activation sur les pages publiques autorisées avec le consentement adéquat. Le favicon et l'image de partage dérivent du logo existant.
 
 ## Règles métier
 

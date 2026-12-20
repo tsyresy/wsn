@@ -1,0 +1,9 @@
+# Woosensi - moteurs de recherche et assistants IA
+User-agent: *
+User-agent: OAI-SearchBot
+Disallow: /connexion
+Disallow: /inscription
+Disallow: /demo
+Allow: /
+
+Sitemap: https://woosensi.com/sitemap.xml
