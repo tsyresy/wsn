@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
-import { journeyInput, journeyTime, trackingNumber, validateParcel, type JourneyStep, type Parcel, type Settings } from './domain';
+import { departureRule, journeyInput, journeyTime, trackingNumber, validateParcel, type JourneyStep, type Parcel, type Settings } from './domain';
 
 const prompts: Partial<Record<Parcel['status'], string>> = {
   'En livraison en Chine': 'Vérifie que le fournisseur a expédié le colis et indique son numéro de tracking.',
@@ -15,7 +15,9 @@ export default function JourneyConfirmation({p, step, settings, onSave, onCancel
   onSave: (p: Parcel) => Promise<void>; onCancel?: () => void; due: boolean;
 }) {
   const [tracking, setTracking] = useState(trackingNumber(p));
-  const [date, setDate] = useState(journeyTime(step.at) > Date.now() ? journeyInput() : step.at);
+  const mode = settings.modes.find(m=>m.id===p.modeId)!;
+  const flightDue = due && step.status==='Vers Madagascar' && mode.unit==='kg' && !p.departedAt;
+  const [date, setDate] = useState(flightDue ? '' : journeyTime(step.at) > Date.now() ? journeyInput() : step.at);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const requiresTracking = step.status === 'En livraison en Chine';
@@ -33,6 +35,10 @@ export default function JourneyConfirmation({p, step, settings, onSave, onCancel
         return;
       }
       next.tracking = tracking.trim();
+    }
+    if (dateField && !date) {
+      setError('Renseigne la date et l’heure réelles de cette étape.');
+      return;
     }
     if (dateField) next[dateField] = date;
     const issue = validateParcel(next, settings);
@@ -55,6 +61,7 @@ export default function JourneyConfirmation({p, step, settings, onSave, onCancel
     <Alert severity={due ? 'warning' : 'info'}>
       <strong>{due ? 'Étape à vérifier' : 'Confirmer une étape'} · {step.status}</strong>
       <div>{prompts[step.status]}</div>
+      {step.status==='À l’entrepôt' && <div>{departureRule(mode)}</div>}
     </Alert>
     {requiresTracking && <TextField required label="Numéro de tracking" value={tracking} onChange={e=>setTracking(e.target.value)} disabled={busy}/>}
     {dateField && <TextField required label="Date et heure réelles (GMT+3)" type="datetime-local" value={date} disabled={busy} onChange={e=>setDate(e.target.value)} slotProps={{inputLabel:{shrink:true},htmlInput:{max:journeyInput()}}}/>}

@@ -1,12 +1,25 @@
 export const DEFAULT_MODES = [
-  { id: 'sea', name: 'Bateau 1', unit: 'm³', rate: 1843000, days: 60 },
-  { id: 'sea-small', name: 'Bateau 2 · moins de 0,25 m³', unit: 'm³', rate: 2085500, days: 60 },
-  { id: 'air', name: 'Air', unit: 'kg', rate: 77000, days: 10 },
-  { id: 'air-sensitive', name: 'Air sensible & cosmétique', unit: 'kg', rate: 85000, days: 15 },
-  { id: 'air-express', name: 'Air express', unit: 'kg', rate: 87500, days: 7 },
-  { id: 'air-battery', name: 'Air batterie', unit: 'kg', rate: 130000, days: 15 },
+  { id: 'sea', name: 'Bateau 1', unit: 'm³', rate: 1843000, minDays: 40, days: 60 },
+  { id: 'sea-small', name: 'Bateau 2 · moins de 0,25 m³', unit: 'm³', rate: 2085500, minDays: 40, days: 60 },
+  { id: 'air', name: 'Air', unit: 'kg', rate: 77000, minDays: 7, days: 10 },
+  { id: 'air-sensitive', name: 'Air sensible & cosmétique', unit: 'kg', rate: 85000, minDays: 12, days: 15 },
+  { id: 'air-express', name: 'Air express', unit: 'kg', rate: 87500, minDays: 3, days: 7 },
+  { id: 'air-battery', name: 'Air batterie', unit: 'kg', rate: 130000, minDays: 12, days: 15 },
 ] as const;
-export type Mode = {id: string; name: string; unit: string; rate: number; days: number};
+export type Mode = {id: string; name: string; unit: string; rate: number; minDays?: number; days: number};
+
+// Les paramètres historiques contiennent seulement le délai maximal "days".
+export function minimumDays(mode: Mode) {
+  const standard = DEFAULT_MODES.find(m => m.id === mode.id);
+  return mode.minDays ?? Math.min(standard?.minDays ?? mode.days, mode.days);
+}
+export function averageDays(mode: Mode) {
+  return (minimumDays(mode) + mode.days) / 2;
+}
+export function transitLabel(mode: Mode) {
+  const min = minimumDays(mode);
+  return min === mode.days ? `${min} jour${min===1?'':'s'}` : `${min} à ${mode.days} jours`;
+}
 export type Settings = { exchangeRate: number; profitPercent: number; bufferPercent: number; modes: Mode[] };
 export const DEFAULT_SETTINGS: Settings = {exchangeRate: 750, profitPercent: 50, bufferPercent: 0.2, modes: DEFAULT_MODES.map(m => ({...m}))};
 export const STATUSES = ['À acheter', 'Payé', 'En livraison en Chine', 'À l’entrepôt', 'Vers Madagascar', 'Arrivé à Madagascar', 'Récupéré'] as const;
@@ -44,17 +57,51 @@ export function arrivalDate(departure: string, days: number): string | null {
 
 export const trackingNumber = (p: Parcel) => p.tracking || p.internationalTracking || '';
 
+const DAY = 24 * HOUR;
+const CHINA_OFFSET = 8 * HOUR;
+// Numéros de jour UTC : dimanche = 0. Chaque limite est à midi en Chine.
+const expressCutoffs = [
+  {weekday: 6, daysToDeparture: 2}, // samedi → lundi
+  {weekday: 3, daysToDeparture: 1}, // mercredi → jeudi
+];
+const airCutoffs = [{weekday: 4, daysToDeparture: 1}]; // jeudi → vendredi
+
+export function departureRule(mode: Mode) {
+  if (mode.unit === 'm³') return 'Départ estimé 48 h après réception à l’entrepôt.';
+  const schedule = mode.id === 'air-express'
+    ? 'Départ lundi pour une réception avant samedi midi, ou jeudi pour une réception avant mercredi midi.'
+    : 'Départ vendredi pour une réception avant jeudi midi.';
+  return schedule + ' Midi en Chine correspond à 7 h à Madagascar.';
+}
+
+export function estimatedDeparture(warehouse: number, mode: Mode): number {
+  if (!Number.isFinite(warehouse)) return NaN;
+  if (mode.unit === 'm³') return warehouse + 2 * DAY;
+  const cutoffs = mode.id === 'air-express' ? expressCutoffs : airCutoffs;
+  // Calcul calendaire en Chine indépendant du fuseau horaire du navigateur.
+  const local = warehouse + CHINA_OFFSET;
+  const midnight = Math.floor(local / DAY) * DAY;
+  const weekday = new Date(local).getUTCDay();
+  return Math.min(...cutoffs.map(cutoff => {
+    let offset = (cutoff.weekday - weekday + 7) % 7;
+    if (offset === 0 && local >= midnight + 12 * HOUR) offset = 7;
+    // Seul le jour de vol est connu. Le rappel commence ce jour en GMT+3.
+    return midnight + (offset + cutoff.daysToDeparture) * DAY - MADAGASCAR_OFFSET;
+  }));
+}
+
 export type JourneyStep = {status: Parcel['status']; at: string};
 
 // Le statut enregistré représente la dernière étape vérifiée par l'utilisateur.
 // Le statut affiché avance avec le calendrier, même après une absence prolongée.
-export function parcelJourney(p: Parcel, days: number, now = Date.now()) {
+export function parcelJourney(p: Parcel, mode: Mode, now = Date.now()) {
+  const days = averageDays(mode);
   const confirmed = STATUSES.indexOf(p.status);
   const paid = journeyTime(p.paidAt);
   const warehouse = Number.isFinite(journeyTime(p.warehouseAt))
     ? journeyTime(p.warehouseAt) : paid + 60 * HOUR;
   const departure = Number.isFinite(journeyTime(p.departedAt))
-    ? journeyTime(p.departedAt) : warehouse + 7 * 24 * HOUR;
+    ? journeyTime(p.departedAt) : estimatedDeparture(warehouse, mode);
   const schedule = [paid + 24 * HOUR, warehouse, departure];
   const steps: JourneyStep[] = [];
   let status = p.status;
@@ -66,12 +113,18 @@ export function parcelJourney(p: Parcel, days: number, now = Date.now()) {
       }
     });
   }
-  const hasDeparted = STATUSES.indexOf(status) >= 4 && Number.isFinite(departure);
-  const arrival = hasDeparted ? arrivalDate(journeyInput(departure), days) : null;
+  const departureAt = confirmed >= 1 && Number.isFinite(departure) ? journeyInput(departure) : null;
+  const arrival = departureAt ? arrivalDate(departureAt, days) : null;
+  const arrivalMax = departureAt ? arrivalDate(departureAt, mode.days) : null;
   const arrivalDue = status === 'Vers Madagascar' && arrival !== null && arrival <= journeyInput(now).slice(0,10);
   if (arrivalDue) steps.push({status:'Arrivé à Madagascar', at:journeyInput(departure + days * 24 * HOUR)});
-  return {status, pending:steps[0] ?? null, pendingSteps:steps, arrival, arrivalDue};
+  return {status, pending:steps[0] ?? null, pendingSteps:steps, departureAt, arrival, arrivalMax, arrivalDue};
 }
+export function arrivalRange({arrival,arrivalMax}:ReturnType<typeof parcelJourney>) {
+  if (!arrival || !arrivalMax) return '';
+  return arrival === arrivalMax ? dateLabel(arrival) : `${dateLabel(arrival)} jusqu’au ${dateLabel(arrivalMax)}`;
+}
+
 export const volumeFromCm = (l: number, w: number, h: number) => l * w * h / 1000000;
 export const toKg = (weight: number, unit: string) => unit === 'g' ? weight / 1000 : weight;
 export function calculate(parcel: Parcel, settings: Settings, now = Date.now()) {
@@ -82,7 +135,7 @@ export function calculate(parcel: Parcel, settings: Settings, now = Date.now()) 
   const total = transport === null || buffer === null ? null : purchase + transport + buffer + parcel.chinaFees + parcel.otherFees;
   const suggested = total === null ? null : Math.ceil(total * (1 + Math.max(50, settings.profitPercent) / 100));
   const profit = total === null || parcel.salePrice === null ? null : parcel.salePrice - total;
-  const journey = parcelJourney(parcel, mode.days, now);
+  const journey = parcelJourney(parcel, mode, now);
   return {purchase, transport, buffer, total, suggested, profit, arrival: journey.arrival, journey, mode};
 }
 export function newParcel(settings: Settings): Parcel {

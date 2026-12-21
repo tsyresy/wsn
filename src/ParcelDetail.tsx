@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { calculate, dateLabel, journeyDateLabel, journeyInput, money, STATUSES, trackingNumber, type Parcel, type Settings } from './domain';
+import { departureRule, arrivalRange, calculate, averageDays, transitLabel, dateLabel, journeyDateLabel, journeyInput, money, STATUSES, trackingNumber, type Parcel, type Settings } from './domain';
 import StatusBadge from './StatusBadge';
 import JourneyTrack from './JourneyTrack';
 import JourneyConfirmation from './JourneyConfirmation';
@@ -51,11 +51,13 @@ export default function ParcelDetail({p, settings, now, onClose, onEdit, onDelet
       <div className="detail-metrics">
         <div><span>Total dépensé{p.status==='À acheter' ? ' (coût prévisionnel)' : ''}</span><strong>{money(c.total)}</strong></div>
         <div><span>Revente suggérée</span><strong>{money(c.suggested)}</strong></div>
-        <div><span>Arrivée prévue</span><strong>{dateLabel(c.arrival)}</strong></div>
+        <div><span>{p.receivedAt?'Arrivée réelle':c.arrival?'Arrivée estimée à partir du':'Délai après départ'}</span>
+          <strong>{p.receivedAt ? dateLabel(p.receivedAt) : c.arrival ? arrivalRange(c.journey) : transitLabel(c.mode)}</strong></div>
       </div>
-      <p className="subtext">Estimation indicative comprenant +{settings.bufferPercent} % sur le transport. {c.mode.name} · {p.measure ?? '—'} {c.mode.unit} · {c.mode.days} jours.</p>
+      <p className="subtext">Estimation indicative comprenant +{settings.bufferPercent} % sur le transport. {c.mode.name} · {p.measure ?? '—'} {c.mode.unit} · {transitLabel(c.mode)} après le départ (moyenne de {averageDays(c.mode).toLocaleString('fr-FR')} j).</p>
+      {!p.departedAt && <p className="subtext">{departureRule(c.mode)}</p>}
       <JourneyTrack status={journey.status} confirmedStatus={p.status} mode={c.mode}/>
-      {journey.arrivalDue && <Alert severity="warning" sx={{mb:2}}>L’échéance d’arrivée du {dateLabel(c.arrival)} est atteinte. Vérifie la réception auprès du transitaire.</Alert>}
+      {journey.arrivalDue && <Alert severity="warning" sx={{mb:2}}>Arrivée estimée à partir du {arrivalRange(c.journey)}. Vérifie la réception auprès du transitaire.</Alert>}
       {action ? <JourneyConfirmation key={`${p.id}-${action.status}`} p={p} step={action} settings={settings} due={!!journey.pending} onSave={confirmStep} onCancel={journey.pending ? undefined : ()=>setManualStep(false)}/>
         : nextStatus && <Button variant="outlined" sx={{mb:2}} onClick={()=>setManualStep(true)}>Confirmer l’étape suivante</Button>}
       {journey.status !== p.status && <p className="subtext">Dernière étape confirmée · {p.status}. Les étapes estimées restent à vérifier.</p>}
@@ -83,8 +85,9 @@ export default function ParcelDetail({p, settings, now, onClose, onEdit, onDelet
         <div><dt>Bénéfice {p.sold ? 'réalisé sur coût estimé' : 'possible'}</dt><dd>{money(c.profit)}</dd></div>
         <div><dt>Paiement fournisseur</dt><dd>{journeyDateLabel(p.paidAt)}</dd></div>
         <div><dt>Arrivée à l’entrepôt confirmée</dt><dd>{journeyDateLabel(p.warehouseAt)}</dd></div>
-        <div><dt>Départ vers Madagascar confirmé</dt><dd>{journeyDateLabel(p.departedAt)}</dd></div>
-        <div><dt>Arrivée réelle</dt><dd>{journeyDateLabel(p.receivedAt)}</dd></div>
+        {journey.departureAt && <div><dt>Départ vers Madagascar {p.departedAt?'confirmé':'estimé'}</dt><dd>{p.departedAt ? journeyDateLabel(p.departedAt) : c.mode.unit==='m³' ? journeyDateLabel(journey.departureAt) : dateLabel(journey.departureAt)}</dd></div>}
+        {c.arrival && <div><dt>Arrivée estimée à partir du</dt><dd><strong>{arrivalRange(c.journey)}</strong></dd></div>}
+        {p.receivedAt && <div><dt>Arrivée réelle</dt><dd>{journeyDateLabel(p.receivedAt)}</dd></div>}
       </dl>
       {error && <Alert severity="error">{error}</Alert>}
       {confirmDelete && <Alert severity="warning">Supprimer définitivement « {p.name} » ? Cette action effacera ce colis.</Alert>}

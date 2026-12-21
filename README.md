@@ -75,7 +75,7 @@ Après configuration, redéployer et soumettre `https://woosensi.com/sitemap.xml
 - Simulation : « Total dépensé (coût prévisionnel) ». Aucun indicateur « reste à payer ».
 - Les montants sont affichés à l'ariary ; le calcul du transport conserve les décimales. Le prix suggéré est arrondi à l'ariary supérieur pour atteindre au moins l'objectif.
 - Prix suggéré = total × (1 + objectif), objectif minimum 50 %. Prix de revente réel libre, avec avertissement s'il est inférieur au seuil.
-- Arrivée prévue = départ estimé ou confirmé de Chine + délai en jours calendaires. Elle est calculée à partir du passage vers Madagascar.
+- Dès le paiement, la période d’arrivée estimée va du délai moyen au délai maximal, à compter du départ prévu ou confirmé de Chine. Bateau 40 à 60 j (50 j), Air 7 à 10 j (8,5 j), Express 3 à 7 j (5 j), Batterie et Sensible & cosmétique 12 à 15 j (13,5 j). Les demi-journées ajoutent 12 heures avant de déterminer la date en GMT+3.
 - Les paramètres appartiennent au compte. Modifier les tarifs/délais actualise les estimations. Modifier le taux global ne change pas le taux des anciens colis.
 - Les totaux du tableau de bord incluent les achats prévus ; les colis dont le transport est inconnu sont explicitement exclus des sommes.
 
@@ -85,8 +85,12 @@ Après configuration, redéployer et soumettre `https://woosensi.com/sitemap.xml
 
 - Paiement + 24 h : livraison en Chine, demande du numéro de tracking unique.
 - Paiement + 60 h : arrivée estimée à l'entrepôt.
-- Arrivée à l'entrepôt + 7 jours : départ estimé vers Madagascar et calcul de l'arrivée selon le mode d'expédition.
-- À la date d'arrivée prévue : alerte pour vérifier la réception.
+- Les départs sont calculés dès la réception prévue à l’entrepôt, puis actualisés à la réception confirmée. Un départ renseigné manuellement est toujours prioritaire.
+- Bateau 1 et 2 : départ prévu 48 heures après réception.
+- Express : départ lundi si réception avant samedi midi en Chine, jeudi si réception avant mercredi midi. Le premier départ encore accessible est retenu.
+- Air standard, batterie et sensible & cosmétique : vendredi si réception avant jeudi midi en Chine.
+- Midi en Chine correspond à 7 h à Madagascar. À 7 h précises, la clôture est passée. Sans heure de vol connue, le jour prévu sert de référence à partir de minuit GMT+3, sans confirmation automatique.
+- Au début de la période d’arrivée estimée : alerte pour vérifier la réception.
 
 Les statuts estimés s'actualisent à l'ouverture de l'application, au retour au premier plan et toutes les 30 secondes tant qu'elle est ouverte. Chaque étape est confirmée dans l'ordre et enregistrée dans Supabase. Les dates effectives peuvent être corrigées lors de la confirmation, ce qui actualise les échéances. Les notifications sont internes à l'application. Les anciens colis conservent leurs dates (une date sans heure est interprétée à minuit GMT+3). Le suivi utilise une seule référence de tracking avec liens externes. L'ancien champ de tracking international est conservé pour compatibilité des données. Aucune API de suivi connectée à ce stade.
 

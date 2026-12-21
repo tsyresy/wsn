@@ -2,7 +2,7 @@ import {plans} from './Subscriptions';
 import Brand from './Brand';
 import {useState} from 'react';
 import {ArrowForwardRounded as Arrow, CheckRounded, CloseRounded, MenuRounded, PlayArrowRounded, PublicRounded, EastRounded, ContentCopyRounded} from '@mui/icons-material';
-import {DEFAULT_MODES, money} from './domain';
+import {DEFAULT_MODES, transitLabel, money} from './domain';
 import './public.css';
 
 const menu = [['/', 'Accueil'], ['/#outils', 'Fonctionnalités'], ['/tarifs', 'Tarifs'], ['/a-propos', 'À propos'], ['/contact', 'Contact']];
@@ -30,7 +30,7 @@ function Estimator(){
       <label>Transport<select value={modeId} onChange={e=>{setMode(e.target.value);setQuantity(e.target.value.startsWith('sea')?'0,1':'2')}}>{DEFAULT_MODES.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       <label>{mode.unit==='kg'?'Poids':'Volume'} ({mode.unit})<input inputMode="decimal" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>
       <output aria-live="polite">{valid?money(value*mode.rate):mode.id==='sea-small'?'Indique un volume entre 0 et 0,25 m³ exclus.':'Indique une mesure positive.'}</output>
-      <small>{money(mode.rate)}/{mode.unit} · {mode.days} jours après le départ estimé<br/>Transport seul, hors surplus et autres frais.</small>
+      <small>{money(mode.rate)}/{mode.unit} · {transitLabel(mode)} après le départ<br/>Transport seul, hors surplus et autres frais.</small>
     </div>
   </section>;
 }
