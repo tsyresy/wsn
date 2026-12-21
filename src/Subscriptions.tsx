@@ -1,5 +1,6 @@
 import {track} from './analytics';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import {useEffect,useRef,useState} from 'react';
@@ -120,7 +121,9 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
     <section className="glass sub-bar">
       <div><strong>{label(p)} {p.test_access&&'· TEST'}</strong>
         <small>{p.expires_at?'Fin le '+date(p.expires_at):p.role==='admin'?'Sans échéance':'Cycle de 30 jours'}</small></div>
-      {p.role!=='admin'&&<>
+      {p.role==='admin' ? (
+        <Button href="/admin" variant="contained" startIcon={<AdminPanelSettingsOutlined/>}>Admin tools</Button>
+      ) : <>
         <div><b>{usage(p)}</b><small>Renouvellement des quotas le {date(p.reset_at)}</small></div>
         <Button variant="contained" onClick={()=>checkout?setShowFrame(true):setOpen(true)}>{checkout?'Reprendre le paiement':p.plan==='pro'?'Renouveler':'Changer de formule'}</Button>
       </>}
