@@ -1,6 +1,7 @@
 # Woosensi - moteurs de recherche et assistants IA
 User-agent: *
 User-agent: OAI-SearchBot
+Disallow: /dashboard
 Disallow: /connexion
 Disallow: /inscription
 Disallow: /demo

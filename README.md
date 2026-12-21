@@ -13,7 +13,15 @@ npm ci
 npm run dev
 ```
 
-L'adresse locale est affichée dans le terminal. Si NVM est absent, utiliser directement une installation Node.js 26.x. Sans clés Supabase, la page de connexion propose une démonstration explicite. Les données de démonstration sont temporaires, conservées uniquement en mémoire et jamais envoyées à Supabase.
+L'adresse locale est affichée dans le terminal. Si NVM est absent, utiliser directement une installation Node.js 26.x. La démonstration requiert la configuration serveur Supabase. Les modifications des exemples restent en mémoire dans le navigateur.
+
+### Démonstration limitée
+
+Sur le projet existant, exécuter uniquement [supabase/demo.sql](supabase/demo.sql) une fois avant de publier ce changement. Pour une base neuve, appliquer cette migration après les abonnements. Le serveur réutilise VITE_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY. Ne jamais exposer cette clé dans les variables VITE_.
+
+Le clic sur « Démarrer la démo » envoie un POST à /api/demo. Sur Vercel, la fonction utilise l’adresse fournie dans x-vercel-forwarded-for. En développement, elle lit la socket locale. Supabase reçoit la date GMT+3 et une empreinte HMAC quotidienne, sans IP brute. Une contrainte unique protège les requêtes simultanées. Les lignes des journées précédentes sont supprimées à la prochaine demande. Seul le rôle service_role peut appeler la fonction SQL. Si le contrôle échoue, la démo reste fermée.
+
+Un essai par IP publique et par jour à Madagascar. Actualiser ou quitter la page termine l’essai. Le changement de jour ferme la démo ouverte. Une IP partagée donne un essai collectif et une autre IP est comptée séparément. En local, si la configuration pointe sur la production, la démo écrit dans cette même base.
 
 ## Configurer Supabase
 
@@ -116,7 +124,7 @@ Références techniques : [MUI](https://mui.com/material-ui/getting-started/inst
 
 ### Pages publiques
 
-Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. La connexion, l’inscription et la démonstration sont accessibles via `/connexion`, `/inscription` et `/demo`.
+Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. Le tableau de bord connecté est accessible via `/dashboard`. La connexion, l’inscription et la démonstration sont accessibles via `/connexion`, `/inscription` et `/demo`.
 
 - `VITE_CONTACT_EMAIL` est l’adresse publique proposée dans la messagerie du visiteur. Par défaut, les demandes sont adressées à contact.woosensi@waviloidstudio.com. Le visiteur peut aussi copier son message.
 

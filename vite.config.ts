@@ -43,8 +43,13 @@ function seoMetadata(env: Record<string, string>): Plugin {
       const local = loadEnv(server.config.mode, process.cwd(), ['OM_', 'SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','VITE_SUPABASE_','VITE_SITE_URL']);
 
       server.middlewares.use(async (req,res,next)=>{
-        if (req.url?.split('?')[0] !== '/api/orange') return next();
+        const route=req.url?.split('?')[0];
+        if (route !== '/api/orange' && route !== '/api/demo') return next();
         try {
+          if(route==='/api/demo'){
+            const {handleDemo}=await server.ssrLoadModule('/api/demo.js');
+            return await handleDemo(req,res,local);
+          }
           const {handlePayment} = await server.ssrLoadModule('/api/orange.js');
           await handlePayment(req,res,{...local,VERCEL_ENV:'development'});
         } catch (error) { next(error); }

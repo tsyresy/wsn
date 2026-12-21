@@ -2,9 +2,8 @@ import CloseRounded from '@mui/icons-material/CloseRounded';
 import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import {useEffect,useRef,useState} from 'react';
-import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle,DialogActions,TextField} from '@mui/material';
+import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle,DialogActions} from '@mui/material';
 import {supabase} from './supabase';
-import Brand from './Brand';
 import './subscriptions.css';
 
 export const plans = [
@@ -163,41 +162,4 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
       <DialogActions><Button disabled={busy} onClick={()=>setOpen(false)}>Fermer</Button></DialogActions>
     </Dialog>
   </>;
-}
-
-export function Admin({profile}:{profile:Profile}){
-  const [users,setUsers]=useState<Profile[]>([]);
-  const [query,setQuery]=useState('');
-  const [error,setError]=useState('');
-  const [busy,setBusy]=useState(false);
-  async function load(){
-    const {data,error}=await supabase!.rpc('wsn_users');
-    setUsers(data??[]);setError(error?'Accès refusé ou chargement impossible.':'');
-  }
-  useEffect(()=>{if(profile.role==='admin')void load()},[profile.role]);
-  async function manage(u:Profile,action:string){
-    const title:Record<string,string>={free:'Retour à Free et remise à zéro des quotas',resume:'Réactivation',suspend:'Suspension',standard:'Attribution ou prolongation Standard de 30 jours',pro:'Attribution ou prolongation Pro de 30 jours'};
-    if(!confirm(title[action]+' pour '+u.email+' ?'))return;
-    setBusy(true);
-    const {error}=await supabase!.rpc('wsn_manage',{target:u.id,action});
-    if(error)setError(error.message);else await load();
-    setBusy(false);
-  }
-  return <main className="ws-admin"><Brand/><Button href="/connexion">Retour à mon espace</Button>
-    {profile.role!=='admin'?<Alert severity="error">Accès réservé aux administrateurs.</Alert>:<>
-      <h1>Comptes et abonnements</h1>
-      <TextField label="Rechercher par e-mail ou identifiant" value={query} onChange={e=>setQuery(e.target.value)}/>
-      {error&&<Alert severity="error">{error}</Alert>}
-      {users.filter(u=>(u.email+' '+u.id).toLowerCase().includes(query.toLowerCase())).map(u=>
-        <article key={u.id} className="sub-bar glass">
-          <div><strong>{u.email}</strong><small>{u.id}</small>
-          <b>{label(u)} {u.test_access&&'· TEST'} {u.suspended&&'· Suspendu'}</b>
-          <small>{usage(u)} {u.expires_at&&'· Fin le '+date(u.expires_at)}</small></div>
-          {u.role!=='admin'&&<div>
-            {plans.map(a=><Button disabled={busy} key={a.id} onClick={()=>manage(u,a.id)}>{a.name}{a.price?' +30 j':''}</Button>)}
-            <Button disabled={busy} color="secondary" onClick={()=>manage(u,u.suspended?'resume':'suspend')}>{u.suspended?'Réactiver':'Suspendre'}</Button>
-          </div>}
-        </article>)}
-    </>}
-  </main>;
 }

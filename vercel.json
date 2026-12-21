@@ -5,12 +5,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [
+    {"source": "/dashboard", "headers": [{"key":"X-Robots-Tag","value":"noindex, nofollow"}]},
     {"source": "/admin", "headers": [{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}
   ],
   "rewrites": [
     {"source": "/tarifs", "destination": "/tarifs.html"},
     {"source": "/contact", "destination": "/contact.html"},
     {"source": "/a-propos", "destination": "/a-propos.html"},
+    {"source": "/dashboard", "destination": "/index.html"},
     {"source": "/connexion", "destination": "/index.html"},
     {"source": "/inscription", "destination": "/index.html"},
     {"source": "/demo", "destination": "/index.html"},

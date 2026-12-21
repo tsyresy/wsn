@@ -114,7 +114,7 @@ export default function PublicSite({signedIn}:{signedIn:boolean}){
   return <div className={'ws-site '+(home?'ws-home':'ws-sub')}>
     <div className="ws-container">
       <header><Brand/><nav id="ws-nav" className={open?'open':''}>{menu.map(([url,name])=><a key={url} href={url} aria-current={route===url?'page':undefined} onClick={()=>toggle(false)}>{name}</a>)}</nav>
-        <a className="ws-btn" href="/connexion">{signedIn?'Mon espace':'Connexion'} <Arrow/></a>
+        <a className="ws-btn" href={signedIn?'/dashboard':'/connexion'}>{signedIn?'Mon espace':'Connexion'} <Arrow/></a>
         <button className="ws-menu" aria-label="Menu" aria-expanded={open} aria-controls="ws-nav" onClick={()=>toggle(!open)}>{open?<CloseRounded/>:<MenuRounded/>}</button>
       </header>
       <main>{route==='/tarifs'?<Pricing/>:route==='/contact'?<Contact/>:route==='/a-propos'?<About/>:<Home/>}</main>

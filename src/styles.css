@@ -379,3 +379,8 @@ a.brand:focus-visible {outline:3px solid #f77127;outline-offset:4px;border-radiu
 @keyframes estimate-dot {0%,65%,100%{opacity:.35}32%{opacity:1;transform:translateY(-4px)}}
 @keyframes estimate-in {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.estimate-dots i,.estimate-bar,.estimate-reveal{animation:none}}
+
+.demo-gate{width:min(460px,92vw);border-radius:22px;padding:clamp(18px,4vw,32px);text-align:left;margin:24px auto}
+.demo-gate h1{font-size:26px;line-height:1.2}
+.demo-gate p{line-height:1.55}
+.demo-gate .MuiButton-root{margin-top:12px}

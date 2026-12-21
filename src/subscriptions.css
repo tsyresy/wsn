@@ -3,8 +3,6 @@
 .sub-bar strong,.sub-option strong{color:#8ae4e2;font-size:18px}
 .sub-bar small,.sub-option small{display:block;color:#b5cbd4;margin:4px 0}
 .sub-option{background:#081f2c}
-.ws-admin{max-width:1100px;padding:30px 5%;margin:auto}
-.ws-admin h1{font-size:clamp(26px,4vw,42px);margin:24px 0}
 @media(max-width:580px){.sub-bar>.MuiButton-root,.sub-option>.MuiButton-root{width:100%}}
 
 .om-offer-title,.om-head,.om-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
