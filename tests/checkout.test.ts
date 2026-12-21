@@ -75,6 +75,6 @@ test('Compte Free de test : configuration, transaction WebPay et validation de l
   assert.equal(created.data.returnOrigin,'https://site.example');
   assert.equal(order.notif_token,'notification');
   assert.equal(applied,false);
-  assert.equal((await call('status',{id:order.id},env)).data.status,'paid');
+  assert.deepEqual((await call('status',{id:order.id},env)).data,{status:'paid',sandbox:true});
   assert.equal(applied,true);
 });

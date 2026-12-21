@@ -2,17 +2,17 @@
 <html lang="fr-MG">
   <head>
     <meta charset="UTF-8">
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P3FGRXJT"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- GTM est chargé après accord depuis src/analytics.ts. -->
+    <meta name="ws-gtm" content="https://www.googletagmanager.com/gtm.js?id=GTM-P3FGRXJT">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#081f2c">
     <title>Woosensi – Importation Chine–Madagascar et suivi de colis</title>
     <meta name="description" content="Woosensi : gérez vos commandes en Chine, suivez vos colis vers Madagascar et estimez vos frais de transport, vos coûts et vos prix de revente en ariary.">
-    <meta name="keywords" content="Woosensi, importation chine, suivi de colis, transitaire mora, manahoana importation, importation express, gestion de commande chine madagascar, pinduodou madagascar, Pinduoduo Madagascar, Taobao madagascar, 1688 madagascar, estimation frais de transport, simulation importation Chine Madagascar, Waviloid Studio, Mahay Tsy Resy">
     <meta name="author" content="Mahay Tsy Resy">
     <meta name="application-name" content="Woosensi">
     <meta name="publisher" content="Waviloid Studio">
@@ -95,34 +95,9 @@
         fbq('track', 'PageView');
       </script>
     -->
-    <style>
-      .seo-intro {
-        max-width: 760px;
-        padding: 48px 24px;
-        margin: 0 auto;
-        color: #f8f0db;
-        font-family: system-ui, sans-serif;
-        line-height: 1.6;
-      }
-      .seo-intro h1 { font-size: clamp(24px, 5vw, 40px); line-height: 1.2; }
-      .seo-intro a { color: #89dae0; }
-      .seo-intro p { color: #abc2cb; }
-      body:has(.seo-intro) { margin: 0; background: #081f2c; }
-    </style>
   </head>
   <body>
-    <div id="root">
-      <main class="seo-intro">
-        <h1>Woosensi – Importation Chine–Madagascar et suivi de colis</h1>
-        <p>Gérez vos achats sur Pinduoduo, Taobao, 1688, Alibaba et Xianyu. Suivez les étapes prévisionnelles de vos colis, estimez leurs frais de transport et calculez vos prix de revente en ariary.</p>
-        <p>Consultez les liens externes de suivi et gardez vos commandes et vos coûts au même endroit.</p>
-        <p>Woosensi est une application créée par Waviloid Studio et développée par Mahay Tsy Resy.</p>
-        <noscript>Activez JavaScript pour accéder à votre espace Woosensi.</noscript>
-      </main>
-      <nav class="seo-intro" aria-label="Pages publiques">
-        <a href="/">Accueil</a> · <a href="/tarifs">Tarifs</a> · <a href="/a-propos">À propos</a> · <a href="/contact">Contact</a>
-      </nav>
-    </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

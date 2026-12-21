@@ -1,3 +1,4 @@
+import {track} from './analytics';
 import {useRef,useState} from 'react';
 import {Alert,Button} from '@mui/material';
 import Brand from './Brand';
@@ -15,6 +16,7 @@ export default function DemoGate({onStart}:{onStart:(rows:Parcel[],duration:numb
      if(!result.ok)throw Error();
      const {examples,remainingMs}=await result.json();
      if(!Array.isArray(examples)||!examples.length||!Number.isFinite(remainingMs)||remainingMs<=0)throw Error();
+     track('demo_start');
      onStart(examples.map(row=>({...newParcel(DEFAULT_SETTINGS),...row})),remainingMs);
    }catch{setStatus('error');}
    finally{pending.current=false;}

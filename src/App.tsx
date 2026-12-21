@@ -1,3 +1,4 @@
+import {track} from './analytics';
 import {download,salesSummary} from './reports';
 import Brand from './Brand';
 import {lazy,Suspense,useEffect,useState} from 'react';
@@ -11,10 +12,10 @@ import StatusBadge, {StatusIcon} from './StatusBadge';
 import JourneyTrack from './JourneyTrack';
 import Auth from './Auth';import ParcelForm from './ParcelForm';import ParcelDetail from './ParcelDetail';import SettingsDialog from './SettingsDialog';
 import {SubscriptionBar, useSubscription} from './Subscriptions';
-import PublicSite from './PublicSite';
+
 const Admin=lazy(()=>import('./Admin'));
 const path = location.pathname.replace('/index.html', '/').replace(/\/+$/, '') || '/';
-const publicPage = ['/', '/tarifs', '/contact', '/a-propos'].includes(path);
+
 export default function App(){
  const [leaving,setLeaving]=useState(false);
  const [offers,setOffers]=useState(0);
@@ -31,13 +32,13 @@ export default function App(){
  },[]);
  const userId=session?.user.id;
  useEffect(()=>{
-   if(authLoading || recovery || leaving || publicPage || path==='/admin')return;
+   if(authLoading || recovery || leaving || path==='/admin')return;
    // Conserver les paramètres de formule et de retour WebPay sans recharger la session.
    const target=demo?'/demo':userId?'/dashboard':location.pathname==='/inscription'?'/inscription':'/connexion';
    if(location.pathname!==target)history.replaceState(history.state,'',target+(demo?'':location.search));
  },[authLoading,userId,recovery,leaving,demo]);
- const {profile,failed,reload}=useSubscription(!publicPage&&!demo?userId:undefined,now);
- useEffect(()=>{if(publicPage||demo||!userId||!supabase||!profile||profile.suspended||path==="/admin")return;let active=true;setLoading(true);setError('');setParcels([]);setSettings(structuredClone(DEFAULT_SETTINGS));Promise.all([supabase.from('parcels').select('id,data').eq('user_id',userId).order('created_at',{ascending:false}),supabase.from('user_settings').select('data').eq('user_id',userId).maybeSingle()]).then(([p,s])=>{if(!active)return;if(p.error||s.error){setError(`Chargement impossible : ${(p.error||s.error)?.message}. Vérifie que le schéma Supabase est installé.`);return;}setParcels((p.data??[]).map(row=>({...row.data,id:row.id} as Parcel)));if(s.data)setSettings(s.data.data as Settings);}).catch(err=>{if(active)setError(String(err));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[userId,demo,retry,profile?.id,profile?.suspended]);
+ const {profile,failed,reload}=useSubscription(!demo?userId:undefined,now);
+ useEffect(()=>{if(demo||!userId||!supabase||!profile||profile.suspended||path==="/admin")return;let active=true;setLoading(true);setError('');setParcels([]);setSettings(structuredClone(DEFAULT_SETTINGS));Promise.all([supabase.from('parcels').select('id,data').eq('user_id',userId).order('created_at',{ascending:false}),supabase.from('user_settings').select('data').eq('user_id',userId).maybeSingle()]).then(([p,s])=>{if(!active)return;if(p.error||s.error){setError(`Chargement impossible : ${(p.error||s.error)?.message}. Vérifie que le schéma Supabase est installé.`);return;}setParcels((p.data??[]).map(row=>({...row.data,id:row.id} as Parcel)));if(s.data)setSettings(s.data.data as Settings);}).catch(err=>{if(active)setError(String(err));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[userId,demo,retry,profile?.id,profile?.suspended]);
  function startDemo(){location.assign('/demo');}
  useEffect(()=>{
    if(!demoUntil)return;
@@ -63,6 +64,7 @@ export default function App(){
      if(error)throw new Error(['PGRST116','23505'].includes(error.code)?
        'Ce colis a déjà été enregistré, modifié ou supprimé. Actualise la page avant de continuer.':error.message);
    }
+   if(!demo&&follow&&!parcels.some(row=>row.status!=='À acheter'))track('first_parcel');
    setParcels(old=>old.some(r=>r.id===p.id)?old.map(r=>r.id===p.id?p:r):[p,...old]);
    setNow(Date.now());
    if(!confirmed)setEditor(null);
@@ -85,7 +87,6 @@ export default function App(){
  }
  const openNew=(sim=false)=>{setSimulation(sim);const parcel=demo?{...newParcel(settings),name:'Câble HDMI',priceRmb:15,measure:0.01,salePrice:75000}:newParcel(settings);setEditor(sim?parcel:{...parcel,status:'Payé',paidAt:journeyInput()});};
  if(demo&&!demoUntil)return <DemoGate onStart={(rows,ms)=>{setParcels(rows);setDemoUntil(Date.now()+ms);}}/>;
- if(publicPage&&!recovery&&!location.hash.includes('type=recovery'))return <PublicSite signedIn={!!session}/>;
  if(leaving)return <main className="loading-screen"><CircularProgress aria-label="Déconnexion en cours"/></main>;
  if(authLoading)return <div className="loading-screen"><CircularProgress/><p>Ouverture de ton espace…</p></div>;
  if((!session&&!demo)||(recovery&&!demo))return <Auth onDemo={startDemo} recovery={recovery} onRecovered={()=>{setRecovery(false);setNotice('Mot de passe modifié.');}}/>;

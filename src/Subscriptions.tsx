@@ -1,3 +1,4 @@
+import {track} from './analytics';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
@@ -6,11 +7,8 @@ import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle,DialogActi
 import {supabase} from './supabase';
 import './subscriptions.css';
 
-export const plans = [
-  {id:'free',name:'Free',price:0,limit:10,simulations:10,intro:'Pour tes premiers achats en Chine.'},
-  {id:'standard',name:'Standard',price:10000,limit:60,simulations:90,intro:'Pour tes commandes régulières.'},
-  {id:'pro',name:'Pro',price:30000,limit:300,simulations:500,intro:'Pour gérer un stock important.'},
-];
+import {plans} from './plans';
+export {plans};
 export type Profile={id:string;email?:string;role:'admin'|'user';plan:string;suspended:boolean;test_access:boolean;
   expires_at:string|null;reset_at:string;parcels:number;simulations:number;parcel_limit:number;simulation_limit:number};
 const date=(value:string)=>new Date(value).toLocaleString('fr-FR',{timeZone:'Indian/Antananarivo',dateStyle:'medium',timeStyle:'short'});
@@ -95,7 +93,7 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
         if(data.status==='pending'){
           setMessage(cancelled?'Paiement interrompu. Aucun règlement confirmé.':'Confirmation Orange Money en attente.');
         }else if(data.status==='paid'||data.status==='failed'){
-          if(data.status==='paid'){reload();setMessage('Paiement confirmé. Abonnement actualisé.');}
+          if(data.status==='paid'){if(data.sandbox===false)track('subscription_paid');reload();setMessage('Paiement confirmé. Abonnement actualisé.');}
           else setMessage('Paiement non validé.');
           localStorage.removeItem(key);setOrder(null);setCheckout(null);setShowFrame(false);
           history.replaceState(null,'',location.pathname);
@@ -152,6 +150,7 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
         {issue&&<Alert severity="error" action={sandbox===undefined?<Button onClick={()=>retryOptions(n=>n+1)}>Réessayer</Button>:undefined}>{issue}</Alert>}
         <p>Chaque paiement couvre 30 jours. Sans renouvellement, tu repasses en Free. Tes colis restent accessibles.</p>
         {p.plan==='standard'&&<p>Le passage à Pro démarre immédiatement un nouveau cycle de 30 jours et remplace la période Standard restante.</p>}
+        <p>Tu choisis librement de souscrire. Un paiement valide n’est pas remboursable, sous réserve des droits impératifs applicables. <a style={{color:'#8ae4e2'}} href="/conditions" target="_blank" rel="noopener noreferrer">Lire les conditions</a></p>
         {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>
           <div key={a.id} className="sub-option">
             <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small></div>

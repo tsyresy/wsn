@@ -1,13 +1,17 @@
+import Resources,{ToolLinks,networks} from './seo/Resources';
+import {track} from './analytics';
+import Audience from './Audience';
+import {decimal} from './seo/tools';
 import {MailOutlineRounded, FlightTakeoffRounded, WarehouseRounded, Inventory2Rounded, TuneRounded, VerifiedRounded} from '@mui/icons-material';
-import {plans} from './Subscriptions';
+import {plans} from './plans';
 import Brand from './Brand';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ArrowForwardRounded as Arrow, CheckRounded, CloseRounded, MenuRounded, PlayArrowRounded, PublicRounded, EastRounded, ContentCopyRounded} from '@mui/icons-material';
 import {DEFAULT_MODES, transitLabel, money} from './domain';
 import './public.css';
 
-const menu = [['/', 'Accueil'], ['/#outils', 'Fonctionnalités'], ['/tarifs', 'Tarifs'], ['/a-propos', 'À propos'], ['/contact', 'Contact']];
-const platforms = [['Pinduoduo','pinduoduo logo.jpg'],['Taobao','taobao logo.jpg'],['1688','1688 logo.png'],['Alibaba','Alibaba logo.jpeg'],['Xianyu','Xianyu lo.png']];
+const menu = [['/', 'Accueil'], ['/#outils', 'Fonctionnalités'], ['/guides','Guides'], ['/tarifs', 'Tarifs'], ['/a-propos', 'À propos'], ['/contact', 'Contact']];
+const platforms = [['Pinduoduo','pinduoduo logo.jpg','https://www.pinduoduo.com/'],['Taobao','taobao logo.jpg','https://www.taobao.com/'],['1688','1688 logo.png','https://www.1688.com/'],['Alibaba','Alibaba logo.jpeg','https://www.alibaba.com/'],['Xianyu','Xianyu lo.png']];
 const features = [
   ['Suivi des colis','Un client te demande où en est sa commande ? Retrouve sa référence, la dernière étape confirmée et la période d’arrivée prévue.','Voir le suivi','/demo'],
   ['Fret aérien','Un colis urgent ? Compare le coût et les délais de l’air standard et de l’express avant de payer plus cher.','Estimer par avion','#estimer'],
@@ -15,21 +19,37 @@ const features = [
   ['Prix de revente','Tiens compte du taux de change, du transport et des frais annexes avant d’annoncer ton prix à un client.','Voir un exemple','#revente'],
 ];
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim() || 'contact.woosensi@waviloidstudio.com';
-const route = location.pathname.replace('/index.html', '/').replace(/\/+$/, '') || '/';
 
-function Estimator(){
+
+function Estimator({dedicated=false}:{dedicated?:boolean}={}){
   const [modeId,setMode]=useState('air');
   const [quantity,setQuantity]=useState('2');
   const mode=DEFAULT_MODES.find(m=>m.id===modeId)!;
-  const value=Number(quantity.replace(',','.'));
+  const applied=useRef(false);
+  const value=decimal(quantity);
   const valid=Number.isFinite(value*mode.rate)&&value>0&&(mode.id!=='sea-small'||value<.25);
-  return <section className="ws-split ws-section" id="estimer">
+  useEffect(()=>{
+    if(!dedicated||location.hash!=='#maritime')return;
+    setMode('sea');
+    if(applied.current)return;
+    applied.current=true;
+    try{
+      const volume=sessionStorage.getItem('ws-cbm');
+      if(volume!==null){
+        setQuantity(volume);
+        sessionStorage.removeItem('ws-cbm');
+      }else setQuantity('');
+    }catch{setQuantity('')}
+  },[dedicated]);
+  const [touched,touch]=useState(false);
+  useEffect(()=>{if(touched&&valid)track('freight_used')},[touched,valid]);
+  return <section className="ws-split ws-section" id={dedicated?"maritime":"estimer"}>
     <div><span className="ws-label">Simulateur de transport</span><h2>Combien coûtera<br/> <em>le trajet ?</em></h2>
     <p>Choisis le mode d’expédition et indique le poids ou le volume de ton colis. Dans ton espace, tu peux ajuster les tarifs selon ton transitaire.</p>
-    <a className="ws-link" href="/tarifs">Voir les tarifs de Woosensi <Arrow/></a></div>
+    <a className="ws-link" href={dedicated?'/guide-importation-chine-madagascar':'/simulateur-fret'}>{dedicated?'Préparer ma première importation':'Ouvrir le simulateur de fret'} <Arrow/></a></div>
     <div className="ws-panel ws-fields">
-      <label>Transport<select value={modeId} onChange={e=>{setMode(e.target.value);setQuantity(e.target.value.startsWith('sea')?'0,1':'2')}}>{DEFAULT_MODES.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-      <label>{mode.unit==='kg'?'Poids':'Volume'} ({mode.unit})<input inputMode="decimal" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>
+      <label>Transport<select value={modeId} onChange={e=>{touch(true);setMode(e.target.value);setQuantity(e.target.value.startsWith('sea')?'0,1':'2')}}>{DEFAULT_MODES.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      <label>{mode.unit==='kg'?'Poids':'Volume'} ({mode.unit})<input inputMode="decimal" value={quantity} onChange={e=>{touch(true);setQuantity(e.target.value)}}/></label>
       <output aria-live="polite">{valid?money(value*mode.rate):mode.id==='sea-small'?'Indique un volume entre 0 et 0,25 m³ exclus.':'Indique une mesure positive.'}</output>
       <small>{money(mode.rate)}/{mode.unit} · {transitLabel(mode)} après le départ<br/>Transport seul, hors surplus et autres frais.</small>
     </div>
@@ -91,7 +111,10 @@ function Home({signedIn}:{signedIn:boolean}){
       <p>Avant de commander en Chine, estime ce que ton colis te coûtera à Madagascar. Fixe ton prix de revente en ariary et suis le trajet jusqu’au retrait.</p>
       <div className="ws-actions">{account}<a className="ws-demo" href="/demo"><PlayArrowRounded/>Voir la démo</a></div>
     </section>
-    <div className="ws-platforms">{platforms.map(([name,file])=><span key={name}><img alt="" src={'/Assets/'+file}/>{name}</span>)}</div>
+    <div className="ws-platforms">{platforms.map(([name,file,url])=>{
+      const item=<span key={name}><img alt="" width="40" height="40" src={'/Assets/'+file}/>{name}</span>;
+      return url?<a key={name} href={url} target="_blank" rel="noopener noreferrer">{item}</a>:item;
+    })}</div>
     <a className="ws-compat" href="#transitaires"><VerifiedRounded/><span>100 % compatible avec <b>Manahoana Importation</b> et <b>Importation Express</b> pour le suivi manuel et les estimations. <b>Autre transitaire ?</b></span><Arrow/></a>
     <section id="outils" className="ws-section">
       <span className="ws-label">Fonctionnalités</span>
@@ -101,6 +124,9 @@ function Home({signedIn}:{signedIn:boolean}){
     <ResaleExample/>
     <Forwarders/>
     <Estimator/>
+    <section><span className="ws-label">Outils gratuits</span><div className="ws-row">
+      <h2>Prépare ton <em>importation.</em></h2><a className="ws-link" href="/guides">Tous les guides <Arrow/></a>
+    </div><ToolLinks/></section>
     <section className="ws-panel ws-start">
       <h2>Ton prochain colis <em>part de Chine ?</em></h2>
       <p>Commence gratuitement avec {plans[0].limit} colis et {plans[0].simulations} simulations par cycle de 30 jours.</p>
@@ -120,6 +146,7 @@ function Pricing(){
       <a className="ws-btn" href={price?'/connexion?plan='+id:'/inscription'}>{price?'Choisir '+name:'Créer mon compte'} <Arrow/></a>
     </article>)}</div>
     <p>Chaque cycle dure 30 jours. Sans renouvellement via Orange Money, ton compte repasse en Free.</p>
+    <p>Tu choisis librement ta formule. Tout paiement valide est non remboursable, sous réserve des droits impératifs applicables. <a className="ws-text-link" href="/conditions">Lire les conditions</a></p>
     <a className="ws-link" href="/demo">Essayer la démo sans compte <Arrow/></a>
   </section>;
 }
@@ -136,7 +163,7 @@ function About({signedIn}:{signedIn:boolean}){
           <a className="ws-link" href="#gerer">J’importe déjà <Arrow/></a>
         </div>
       </div>
-      <article className="ws-panel ws-person"><img src={`/Assets/Mahay%20Tsy%20Resy.jpg?v=${import.meta.env.VITE_PORTRAIT_VERSION}`} alt="Mahay Tsy Resy"/><h2>Mahay Tsy Resy</h2><p>Développeur de Woosensi</p><span>Une application créée par <b>Waviloid Studio</b></span></article>
+      <article className="ws-panel ws-person"><img width="300" height="300" src={`/Assets/Mahay%20Tsy%20Resy.jpg?v=${import.meta.env.VITE_PORTRAIT_VERSION}`} alt="Mahay Tsy Resy"/><h2>Mahay Tsy Resy</h2><p>Développeur de Woosensi</p><span>Une application créée par <b>Waviloid Studio</b></span></article>
     </section>
 
     <section className="ws-paths">
@@ -183,6 +210,11 @@ function About({signedIn}:{signedIn:boolean}){
       </figure>
     </section>
 
+    <section className="ws-panel ws-start">
+      <span className="ws-label">Dans l’application</span><h2>Tes commandes <em>en un coup d’œil.</em></h2>
+      <p>Exemple de tableau de bord avec les données fictives de la démo.</p>
+      <a href="/guides/commandes-clients"><img className="ws-preview" width="1116" height="159" loading="lazy" src="/apercu-bilan.png" alt="Voir comment suivre ses commandes, ses dépenses et le bénéfice possible"/></a>
+    </section>
     <section className="ws-split ws-maker">
       <img loading="lazy" className="ws-shop" src="/commercante.webp" alt="À Antananarivo, une commerçante vérifie sa commande de sacs sur son téléphone."/>
       <div>
@@ -199,7 +231,7 @@ function About({signedIn}:{signedIn:boolean}){
   </div>;
 }
 function Contact(){
-  const plan = plans.find(p=>p.name===new URLSearchParams(location.search).get('objet'));
+  const plan = typeof location==='undefined'?undefined:plans.find(p=>p.name===new URLSearchParams(location.search).get('objet'));
   const [subject,setSubject]=useState(plan?'Abonnement '+plan.name:'Suivi de colis');
   const [message,setMessage]=useState('');
   const [status,setStatus]=useState('');
@@ -230,7 +262,7 @@ function Contact(){
     </form>
   </section>;
 }
-export default function PublicSite({signedIn}:{signedIn:boolean}){
+export default function PublicSite({signedIn,route}:{signedIn:boolean;route:string}){
   const [open,toggle]=useState(false);
   const home=route==='/';
   useEffect(()=>{
@@ -239,12 +271,23 @@ export default function PublicSite({signedIn}:{signedIn:boolean}){
   },[]);
   return <div className={'ws-site '+(home?'ws-home':'ws-sub')}>
     <div className="ws-container">
-      <header><Brand/><nav id="ws-nav" className={open?'open':''}>{menu.map(([url,name])=><a key={url} href={url} aria-current={route===url?'page':undefined} onClick={()=>toggle(false)}>{name}</a>)}</nav>
+      <header lang="fr"><Brand/><nav id="ws-nav" className={open?'open':''}>{menu.map(([url,name])=><a key={url} href={url} aria-current={route===url?'page':undefined} onClick={()=>toggle(false)}>{name}</a>)}</nav>
         <a className="ws-btn" href={signedIn?'/dashboard':'/connexion'}>{signedIn?'Mon espace':'Connexion'} <Arrow/></a>
         <button className="ws-menu" aria-label="Menu" aria-expanded={open} aria-controls="ws-nav" onClick={()=>toggle(!open)}>{open?<CloseRounded/>:<MenuRounded/>}</button>
       </header>
-      <main>{route==='/tarifs'?<Pricing/>:route==='/contact'?<Contact/>:route==='/a-propos'?<About signedIn={signedIn}/>:<Home signedIn={signedIn}/>}</main>
-      <footer><Brand/><span>Créée par Waviloid Studio · Développée par Mahay Tsy Resy</span><a href="/a-propos">À propos</a><a href="/tarifs">Tarifs</a><a href="/contact">Contact</a></footer>
+      <main>{route==='/tarifs'?<Pricing/>:route==='/contact'?<Contact/>:route==='/a-propos'?<About signedIn={signedIn}/>:home?<Home signedIn={signedIn}/>:route==='/simulateur-fret'?<>
+        <section className="ws-tool-intro"><span className="ws-label">Outil gratuit</span><h1>Simulateur de fret <em>Chine–Madagascar</em></h1></section>
+        <Estimator dedicated/>
+        <section className="ws-panel ws-start"><h2>Avion <em>ou bateau ?</em></h2><p>Compare les délais et les frais sur un exemple de carton de 4 kg. Demande ensuite un devis à ton transitaire pour confirmer les conditions.</p>
+        <div className="ws-actions"><a className="ws-btn" href="/fret-aerien-maritime">Comparer les deux modes <Arrow/></a><a className="ws-link" href="/calcul-cbm">Calculer mon volume <Arrow/></a></div></section>
+      </>:<Resources route={route} signedIn={signedIn}/>}</main>
+      <footer lang="fr"><Brand/><span>Créée par Waviloid Studio · Développée par Mahay Tsy Resy</span><a href="/a-propos">À propos</a><a href="/tarifs">Tarifs</a><a href="/contact">Contact</a>
+        <div className="ws-footer-links"><a href="/guides">Conseils et guides</a><a href="/faq">FAQ</a>
+          <a href="/conditions">Conditions d’utilisation</a><a href="/confidentialite">Confidentialité</a>
+          {networks.map(([name,url])=><a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
+          <Audience/>
+        </div>
+      </footer>
     </div>
   </div>;
 }

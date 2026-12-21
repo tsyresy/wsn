@@ -93,13 +93,13 @@ export async function handlePayment(req,res,env){
       order=await value(db.from('om_orders').select('*').eq('id',body.id).eq('user_id',user.id).maybeSingle());
     }
     if(!order)return fail(404,'Commande introuvable.');
-    if(order.paid_at)return send(200,{status:'paid'});
+    if(order.paid_at)return send(200,{status:'paid',sandbox:order.sandbox});
     stage='transactionstatus';
     const result=await verify(c,order);
     stage='settlement';
     if(result.status==='paid')await value(db.rpc('wsn_settle',{order_ref:order.id,txn:result.txn}));
     // Demander une nouvelle notification en cas de décalage entre les deux API.
-    return send(action==='notify'&&result.status==='pending'?503:200,{status:result.status});
+    return send(action==='notify'&&result.status==='pending'?503:200,{status:result.status,...(action==='status'?{sandbox:order.sandbox}:{})});
   }catch(error){
     const reason=error instanceof Error?error.message:'';
     // Aucun corps de requête, jeton, URL privée ni réponse brute dans les journaux.

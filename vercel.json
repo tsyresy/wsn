@@ -5,17 +5,82 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [
-    {"source": "/dashboard", "headers": [{"key":"X-Robots-Tag","value":"noindex, nofollow"}]},
-    {"source": "/admin", "headers": [{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}
+    {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/connexion",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/inscription",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/demo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/espace",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
   ],
   "rewrites": [
-    {"source": "/tarifs", "destination": "/tarifs.html"},
-    {"source": "/contact", "destination": "/contact.html"},
-    {"source": "/a-propos", "destination": "/a-propos.html"},
-    {"source": "/dashboard", "destination": "/index.html"},
-    {"source": "/connexion", "destination": "/index.html"},
-    {"source": "/inscription", "destination": "/index.html"},
-    {"source": "/demo", "destination": "/index.html"},
-    {"source": "/admin", "destination": "/index.html"}
-  ]
+    {
+      "source": "/dashboard",
+      "destination": "/espace"
+    },
+    {
+      "source": "/connexion",
+      "destination": "/espace"
+    },
+    {
+      "source": "/inscription",
+      "destination": "/espace"
+    },
+    {
+      "source": "/demo",
+      "destination": "/espace"
+    },
+    {
+      "source": "/admin",
+      "destination": "/espace"
+    }
+  ],
+  "cleanUrls": true
 }
