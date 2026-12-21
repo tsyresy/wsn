@@ -1,6 +1,12 @@
 # Activer les abonnements Woosensi
 
-## 1. Préparer Supabase avant de publier la mise à jour
+## Mise à jour des quotas sur le projet existant
+
+Les abonnements et le rôle administrateur sont déjà installés. Sauvegarder la base, puis exécuter **uniquement** [supabase/estimates.sql](supabase/estimates.sql) une fois dans SQL Editor, juste avant de publier la nouvelle interface. Ne pas rejouer les scripts initiaux. Les compteurs existants sont conservés. L’ancienne interface ne peut plus enregistrer de simulation sans justificatif après migration. Faire actualiser les onglets ouverts.
+
+Vérifier avec un compte de test que l’annulation avant visualisation est gratuite, que la visualisation consomme une simulation même sans sauvegarde et que l’enregistrement du résultat ne débite rien. Vérifier ensuite la conversion en colis, la confirmation et les deux compteurs dans un second onglet.
+
+## 1. Installation initiale sur une base neuve
 
 1. Sauvegarder la base. Sur le projet existant, ouvrir SQL Editor et exécuter **une seule fois** `supabase/subscriptions.sql`. Ne pas rejouer `schema.sql` sur la base existante. Sur une base neuve uniquement, exécuter d’abord `supabase/schema.sql`.
 2. Dans Authentication → Users, contrôler l’identité du titulaire du compte administrateur et son UUID. Si le compte manque, le créer ou l’inviter puis confirmer l’adresse. Si la confirmation automatique est activée, vérifier indépendamment que le compte appartient au titulaire avant de lui donner les droits.
@@ -11,7 +17,7 @@ update wsn_private.profiles set role='admin', suspended=false
 where id='UUID_DU_COMPTE_VERIFIE'::uuid returning id,role;
 ```
 
-4. Après déploiement, ouvrir `/admin` avec ce compte. La page ne figure ni dans le menu ni dans le sitemap. Les RPC vérifient le rôle côté base. L’administrateur peut suspendre ou réactiver l’accès aux données de l’application, attribuer une formule ou la prolonger. La suspension ne supprime ni le compte Auth ni ses données. Les autres administrateurs sont protégés. Le serveur ne lit jamais le rôle depuis les métadonnées modifiables du navigateur.
+4. Exécuter ensuite `supabase/estimates.sql` une fois. Après déploiement, ouvrir `/admin` avec ce compte. La page ne figure ni dans le menu ni dans le sitemap. Les RPC vérifient le rôle côté base. L’administrateur peut suspendre ou réactiver l’accès aux données de l’application, attribuer une formule ou la prolonger. La suspension ne supprime ni le compte Auth ni ses données. Les autres administrateurs sont protégés. Le serveur ne lit jamais le rôle depuis les métadonnées modifiables du navigateur.
 
 ## 2. Configurer Vercel
 
@@ -45,7 +51,7 @@ Attendre les identifiants marchands Madagascar et l’accord d’Orange. Termine
 
 ## Règles de décompte
 
-Chaque cycle dure 30 × 24 heures. Free donne 10 colis et 10 simulations, Standard 60 et 90 pour 10 000 MGA, Pro 300 et 500 pour 30 000 MGA. Les simulations sont les achats à prévoir enregistrés. Leur conversion en achat payé compte un colis. Les modifications, suppressions et consultations ne rendent aucun crédit. La démo et le calcul rapide public restent libres. À la migration, les entrées existantes créées au cours des 30 derniers jours comptent dans le premier cycle selon leur état actuel.
+Chaque cycle dure 30 × 24 heures. Free donne 10 colis et 10 simulations, Standard 60 et 90 pour 10 000 MGA, Pro 300 et 500 pour 30 000 MGA. Chaque visualisation d’une nouvelle estimation consomme une simulation. Une nouvelle demande portant sur des valeurs financières modifiées nécessite un crédit. Le résultat peut être enregistré une seule fois sans nouveau débit. Leur conversion en achat payé compte un colis. Les modifications, suppressions et consultations ne rendent aucun crédit. La démo utilise des montants fixes. Le calcul rapide public reste limité au transport. La référence d’un colis payé est verrouillée. Les corrections sont gratuites avec un délai de 10 minutes entre deux corrections du même type par colis (achat ou transport). Les administrateurs sont exemptés des quotas et du délai. À la migration, les entrées existantes créées au cours des 30 derniers jours comptent dans le premier cycle selon leur état actuel.
 
 Un renouvellement de même formule ajoute 30 jours sans remettre les compteurs à zéro avant la fin du cycle en cours. Un passage de Standard à Pro remplace immédiatement la période restante, sans prorata. Le retour Free est calculé en base dès l’échéance, sans tâche cron, même après une longue absence. Les données existantes restent consultables. Pas de prélèvement automatique.
 

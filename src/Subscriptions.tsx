@@ -12,7 +12,7 @@ export const plans = [
   {id:'standard',name:'Standard',price:10000,limit:60,simulations:90,intro:'Pour tes commandes régulières.'},
   {id:'pro',name:'Pro',price:30000,limit:300,simulations:500,intro:'Pour gérer un stock important.'},
 ];
-type Profile={id:string;email?:string;role:'admin'|'user';plan:string;suspended:boolean;test_access:boolean;
+export type Profile={id:string;email?:string;role:'admin'|'user';plan:string;suspended:boolean;test_access:boolean;
   expires_at:string|null;reset_at:string;parcels:number;simulations:number;parcel_limit:number;simulation_limit:number};
 const date=(value:string)=>new Date(value).toLocaleString('fr-FR',{timeZone:'Indian/Antananarivo',dateStyle:'medium',timeStyle:'short'});
 const label=(p:Profile)=>p.role==='admin'?'Admin · illimité':plans.find(plan=>plan.id===p.plan)?.name;
@@ -50,8 +50,9 @@ function PaymentMode({sandbox}:{sandbox:boolean}){
     label={sandbox?'Test · Aucun débit':'Paiement réel'}/>;
 }
 const params=new URLSearchParams(location.search);
-export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:()=>void}){
+export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile;token:string;reload:()=>void}){
   const [open,setOpen]=useState(params.has('plan')&&p.role!=='admin');
+  useEffect(()=>{if(offers)setOpen(true)},[offers]);
   const [sandbox,setSandbox]=useState<boolean>();
   const [optionsRetry,retryOptions]=useState(0);
   const [checkout,setCheckout]=useState<Checkout|null>(null);
@@ -147,7 +148,7 @@ export function SubscriptionBar({p,token,reload}:{p:Profile;token:string;reload:
     <Dialog open={open} onClose={()=>!busy&&setOpen(false)} fullWidth maxWidth="sm">
       <DialogTitle className="om-offer-title">Abonnement Orange Money {sandbox!==undefined&&<PaymentMode sandbox={sandbox}/>}</DialogTitle>
       <DialogContent>
-        <p>Une simulation est comptée à l’enregistrement. Le passage à un achat payé compte comme un colis. Supprimer une entrée ne restitue pas de crédit.</p>
+        <p>Visualiser une simulation utilise un crédit, même sans enregistrement. Enregistrer le résultat est gratuit. Le passage à un achat payé compte comme un colis. Supprimer une entrée ne restitue pas de crédit.</p>
         {sandbox&&<Alert severity="warning">Mode test Orange Money. Aucun paiement réel. Accès réservé aux comptes de test.</Alert>}
         {issue&&<Alert severity="error" action={sandbox===undefined?<Button onClick={()=>retryOptions(n=>n+1)}>Réessayer</Button>:undefined}>{issue}</Alert>}
         <p>Chaque paiement couvre 30 jours. Sans renouvellement, tu repasses en Free. Tes colis restent accessibles.</p>
