@@ -82,5 +82,6 @@
       "destination": "/espace"
     }
   ],
+  "functions": {"api/notifications.ts": {"maxDuration": 60}},
   "cleanUrls": true
 }

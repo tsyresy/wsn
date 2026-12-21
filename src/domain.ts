@@ -20,7 +20,7 @@ export function transitLabel(mode: Mode) {
   const min = minimumDays(mode);
   return min === mode.days ? `${min} jour${min===1?'':'s'}` : `${min} à ${mode.days} jours`;
 }
-export type Settings = { exchangeRate: number; profitPercent: number; bufferPercent: number; modes: Mode[] };
+export type Settings = { emailNotifications?: boolean; exchangeRate: number; profitPercent: number; bufferPercent: number; modes: Mode[] };
 export const DEFAULT_SETTINGS: Settings = {exchangeRate: 750, profitPercent: 50, bufferPercent: 0.2, modes: DEFAULT_MODES.map(m => ({...m}))};
 export const STATUSES = ['À acheter', 'Payé', 'En livraison en Chine', 'À l’entrepôt', 'Vers Madagascar', 'Arrivé à Madagascar', 'Récupéré'] as const;
 export type Parcel = {

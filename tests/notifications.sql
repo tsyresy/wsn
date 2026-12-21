@@ -1,0 +1,44 @@
+-- Base locale temporaire avec auth.users simulée.
+begin;
+do $$
+declare u uuid; parcel uuid:=gen_random_uuid(); t uuid; b uuid:=gen_random_uuid(); item jsonb; exp timestamptz:=now()+interval '7 days';
+begin
+ assert not has_function_privilege('anon','public.wsn_mail_batch()','execute');
+ assert not has_function_privilege('authenticated','public.wsn_mail_start(uuid)','execute');
+ assert not has_function_privilege('authenticated','public.wsn_mail_done(uuid)','execute');
+ assert has_function_privilege('service_role','public.wsn_mail_batch()','execute');
+ insert into wsn_private.mail_tickets default values returning ticket into t;
+ assert public.wsn_mail_start(t);
+ assert not public.wsn_mail_start(t);
+ insert into auth.users(email) values('test@example.test') returning id into u;
+ assert not exists(select from wsn_private.mail_accounts);
+ update wsn_private.profiles set plan='pro',expires_at=exp where id=u;
+ insert into public.parcels(id,user_id,data) values(parcel,u,jsonb_build_object('id',parcel,'name','Exemple','status','Payé','orderReference','ref','priceRmb',55,'customer','secret'));
+ update public.parcels set data=data||'{"status":"En livraison en Chine"}' where id=parcel;
+ update public.parcels set data=data||'{"details":"modification"}' where id=parcel;
+ select * into strict item from public.wsn_mail_batch();
+ assert jsonb_array_length(item->'changes')=2;
+ assert item->>'tier'='pro' and item::text not like '%secret%' and item::text not like '%priceRmb%';
+ assert not exists(select from public.wsn_mail_batch());
+ assert not exists(select from public.wsn_mail_claim(u,'wrong@example.test','pro',exp,b,array['plan:1']));
+ assert exists(select from public.wsn_mail_claim(u,'test@example.test','pro',exp,b,array['plan:1']));
+ assert not exists(select from public.wsn_mail_claim(u,'test@example.test','pro',exp,gen_random_uuid(),array['plan:1']));
+ update wsn_private.mail_receipts set reserved=now()-interval '11 minutes';
+ assert exists(select from public.wsn_mail_claim(u,'test@example.test','pro',exp,b,array['plan:1']));
+ perform public.wsn_mail_done(b);
+ update wsn_private.mail_receipts set reserved=now()-interval '11 minutes';
+ assert not exists(select from public.wsn_mail_claim(u,'test@example.test','pro',exp,b,array['plan:1']));
+ update wsn_private.profiles set suspended=true where id=u;
+ assert not exists(select from wsn_private.mail_accounts);
+ update wsn_private.profiles set suspended=false,expires_at=now()-interval '1 hour' where id=u;
+ assert not exists(select from wsn_private.mail_accounts);
+ update wsn_private.profiles set role='admin',plan='free',expires_at=null where id=u;
+ assert exists(select from wsn_private.mail_accounts where tier='admin');
+ update auth.users set email_confirmed_at=null where id=u;
+ assert not exists(select from wsn_private.mail_accounts);
+ update auth.users set email_confirmed_at=now() where id=u;
+ insert into public.user_settings(user_id,data) values(u,'{"emailNotifications":false,"profitPercent":50,"exchangeRate":750}');
+ assert not exists(select from wsn_private.mail_accounts);
+ assert not exists(select from public.wsn_mail_claim(u,'test@example.test','admin',null,b,array['plan:2']));
+end $$;
+rollback;

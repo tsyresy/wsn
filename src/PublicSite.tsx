@@ -142,7 +142,7 @@ function Pricing(){
       <h2>{name}</h2>
       <strong>{new Intl.NumberFormat('fr-FR').format(price)} MGA <small>/ 30 jours</small></strong>
       <p>{intro}</p>
-      <ul>{[limit+' colis par cycle',simulations+' simulations par cycle','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente',...(price?['Export CSV des colis']:[]),...(id==='pro'?['Bilan des ventes et bénéfices']:[])].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
+      <ul>{[limit+' colis par cycle',simulations+' simulations par cycle','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente',...(price?['Export CSV des colis',id==='pro'?'E-mails détaillés à chaque statut et rappels':'E-mails essentiels de suivi et d’échéance']:[]),...(id==='pro'?['Bilan des ventes et bénéfices']:[])].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
       <a className="ws-btn" href={price?'/connexion?plan='+id:'/inscription'}>{price?'Choisir '+name:'Créer mon compte'} <Arrow/></a>
     </article>)}</div>
     <p>Chaque cycle dure 30 jours. Sans renouvellement via Orange Money, ton compte repasse en Free.</p>
@@ -196,11 +196,11 @@ function About({signedIn}:{signedIn:boolean}){
         <span className="ws-label">Suivi des commandes</span>
         <h2>Quand relancer <em>ton transitaire ?</em></h2>
         <p>Quand une étape est à vérifier, Woosensi te le signale dans ton tableau de bord. Dès le début de la période d’arrivée prévue, tu sais quels colis vérifier en priorité.</p>
-        <p>Tu peux ainsi donner une fourchette à ta cliente et attendre la confirmation du transitaire avant de fixer le retrait.</p>
+        <p>Standard te rappelle les étapes clés par e-mail. Avec Pro, tu reçois aussi les confirmations de chaque statut et des rappels supplémentaires. Tu peux désactiver ces e-mails dans tes paramètres.</p>
         <a className="ws-link" href="/#transitaires">Découvrir les options de suivi <Arrow/></a>
       </div>
       <figure className="ws-panel ws-mail">
-        <figcaption><MailOutlineRounded/>Notification par e-mail <span>À venir</span></figcaption>
+        <figcaption><MailOutlineRounded/>Notification par e-mail <span>Standard et Pro</span></figcaption>
         <div>
           <small>Aperçu du message · Woosensi</small>
           <h3>Ton colis « Sacs » est à vérifier</h3>

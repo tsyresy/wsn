@@ -403,3 +403,6 @@ a.brand:focus-visible {outline:3px solid #f77127;outline-offset:4px;border-radiu
   border-radius:3px;
 }
 .transport-cost dt,.transport-cost dd{color:#a2f0ee;font-weight:700}
+
+.mail-setting{border:1px solid #69c4ce42;background:#69c4ce0d;border-radius:16px;padding:12px 16px;margin:6px 0 24px}
+.mail-setting p{margin:8px 0 0}
