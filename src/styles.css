@@ -384,3 +384,22 @@ a.brand:focus-visible {outline:3px solid #f77127;outline-offset:4px;border-radiu
 .demo-gate h1{font-size:26px;line-height:1.2}
 .demo-gate p{line-height:1.55}
 .demo-gate .MuiButton-root{margin-top:12px}
+
+/* Le montant complet reste accessible pendant le défilement des chiffres. */
+.total-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.total-reels{font-variant-numeric:tabular-nums}
+.total-digit{display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:middle}
+.total-digit>span{display:block}
+@media(prefers-reduced-motion:no-preference){
+  .total-digit>span{animation:total-roll .34s cubic-bezier(.2,.7,.25,1)}
+  .total-digit>span::before{content:attr(data-roll);white-space:pre;position:absolute;bottom:100%;left:0}
+  .total-digit>span{position:relative}
+}
+@keyframes total-roll{from{transform:translateY(200%)}to{transform:translateY(0)}}
+
+.transport-cost{
+  background:rgba(105,196,206,.14);
+  box-shadow:0 0 0 5px rgba(105,196,206,.14);
+  border-radius:3px;
+}
+.transport-cost dt,.transport-cost dd{color:#a2f0ee;font-weight:700}

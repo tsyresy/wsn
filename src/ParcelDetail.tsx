@@ -79,7 +79,7 @@ export default function ParcelDetail({p, settings, now, onClose, onEdit, onDelet
       <dl className="detail-list">
         <div><dt>Achat fournisseur</dt><dd>{p.priceRmb} RMB · {money(c.purchase)}</dd></div>
         <div><dt>Taux enregistré</dt><dd>{p.exchangeRate} Ar / RMB</dd></div>
-        <div><dt>Transport + surplus</dt><dd>{c.transport===null ? money(null) : money(c.transport+(c.buffer??0))}</dd></div>
+        <div className="transport-cost"><dt>Transport + surplus</dt><dd>{c.transport===null ? money(null) : money(c.transport+(c.buffer??0))}</dd></div>
         <div><dt>Livraison Chine + autres frais</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div>
         <div><dt>Prix de revente choisi</dt><dd>{money(p.salePrice)}</dd></div>
         <div><dt>Bénéfice {p.sold ? 'réalisé sur coût estimé' : 'possible'}</dt><dd>{money(c.profit)}</dd></div>

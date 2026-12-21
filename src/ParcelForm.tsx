@@ -21,10 +21,11 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
  const key=JSON.stringify(costInputs(p));
  const planned=p.status==='À acheter';
  const current=planned && quote?.key===key ? quote : undefined;
- const locked=creating || changedCosts(initial,p);
+ const liveAdmin=!demo && profile?.role==='admin';
+ const locked=!liveAdmin && (creating || changedCosts(initial,p));
  const needsQuote=planned && locked && !current;
  const correction=!creating && initial.status!=='À acheter' && changedCosts(initial,p,false);
- const unlimited=demo||profile?.role==='admin';
+ const unlimited=demo||liveAdmin;
  const limit=profile?(planned?profile.simulation_limit:profile.parcel_limit):0;
  const remaining=Math.max(0,limit-(profile?(planned?profile.simulations:profile.parcels):0));
  const result=current?.result ?? (!locked ? calculate(p,settings) : null);
@@ -67,13 +68,13 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
    e.preventDefault();
    if(pending.current||exhausted||justRevealed)return;
    const issue=recordingPayment&&!p.orderReference?.trim()?'Renseigne le numéro ou la référence de commande.':
-     needsQuote&&p.measure===null?'Ajoute le poids ou le volume avant de visualiser la simulation.':validateParcel(p,settings);
+     planned&&p.measure===null&&(needsQuote||liveAdmin)?'Ajoute le poids ou le volume pour compléter la simulation.':validateParcel(p,settings);
    setError(issue||'');
    if(issue)return;
    if(recordingPayment||correction)setConfirmation(true);
    else void perform();
  }
- return <Dialog open onClose={busy?undefined:onClose} maxWidth="md" fullWidth><form onSubmit={submit}><DialogTitle>{simulation?'Anticiper un achat':creating?'Nouveau colis':'Modifier le colis'}<div className="subtext">Une commande, un colis. {planned?'Toute modification des montants nécessite une nouvelle simulation.':'Vérifie les informations avant de confirmer.'}</div></DialogTitle><DialogContent>
+ return <Dialog open onClose={busy?undefined:onClose} maxWidth="md" fullWidth><form onSubmit={submit}><DialogTitle>{simulation?'Anticiper un achat':creating?'Nouveau colis':'Modifier le colis'}<div className="subtext">Une commande, un colis. {liveAdmin?'L’estimation s’actualise à chaque modification.':planned?'Toute modification des montants nécessite une nouvelle simulation.':'Vérifie les informations avant de confirmer.'}</div></DialogTitle><DialogContent>
  <div className="form-layout" inert={busy}><div className="form-fields"><h3>Le colis</h3><div className="field-grid">{field('name','Nom du colis')}<TextField select label="Plateforme / fournisseur" value={supplierChoice} onChange={e=>{
   setSupplierChoice(e.target.value);
   set('supplier',e.target.value);
@@ -109,7 +110,7 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
  {!planned&&!demo&&c&&c.suggested!==null&&<Button type="button" size="small" onClick={()=>set('salePrice',c.suggested)}>Utiliser le prix suggéré</Button>}
  {!simulation&&<FormControlLabel control={<Switch checked={p.sold} onChange={e=>set('sold',e.target.checked)}/>} label="Colis vendu"/>}
  {simulation&&<><h3>Mon budget</h3><TextField label="Budget disponible pour cet achat (Ar)" type="number" value={budget} onChange={e=>setBudget(e.target.value)} slotProps={{htmlInput:{min:0,step:'any'}}}/>{budget!==''&&c&&c.total!==null&&<Alert severity={Number(budget)>=c.total?'success':'warning'}>{Number(budget)>=c.total?`Après cet achat : ${money(Number(budget)-c.total)} disponibles.`:`Budget insuffisant : il manque ${money(c.total-Number(budget))}.`}</Alert>}</>}
- </div><aside ref={panel} className="estimate-panel"><span className="eyebrow">ESTIMATION EN DIRECT</span><h3>{simulation?'Total dépensé (coût prévisionnel)':'Total dépensé'}</h3>{!c?<LockedEstimate planned={planned} busy={busy}/>:<div className="estimate-reveal"><div className="estimate-total">{money(c.total)}</div><p className="subtext">Montant indicatif · transport estimé</p><dl><div><dt>Achat converti</dt><dd>{money(c.purchase)}</dd></div><div><dt>Transport</dt><dd>{money(c.transport)}</dd></div><div><dt>Surplus +{settings.bufferPercent} %</dt><dd>{money(c.buffer)}</dd></div><div><dt>Autres frais & livraison</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div></dl><div className="suggestion"><span>Prix de revente suggéré</span><strong>{money(c.suggested)}</strong><small>Objectif : +{settings.profitPercent} % du coût total</small></div>{c.profit!==null&&<p>Bénéfice {p.sold?'réalisé sur coût estimé':'possible'} : <strong>{money(c.profit)}</strong></p>}{c.total!==null&&p.salePrice!==null&&p.salePrice<c.total*1.5&&<Alert severity="warning">Ce prix est inférieur à l’objectif de 50 %.</Alert>}<p className="subtext">{p.receivedAt?<>Arrivée réelle le {dateLabel(p.receivedAt)}<br/></>:c.journey.arrival&&<>Arrivée estimée à partir du {arrivalRange(c.journey)}<br/></>}{transitLabel(mode)} après le départ de Chine.</p>{c.total===null&&<Alert severity="info">Ajoute le poids ou le volume pour obtenir le total.</Alert>}</div>}</aside></div>
+ </div><aside ref={panel} className="estimate-panel"><span className="eyebrow">ESTIMATION EN DIRECT</span><h3>{simulation?'Total dépensé (coût prévisionnel)':'Total dépensé'}</h3>{!c?<LockedEstimate planned={planned} busy={busy}/>:<div className="estimate-reveal"><RollingTotal total={c.total}/><p className="subtext">Montant indicatif · transport estimé</p><dl><div><dt>Achat converti</dt><dd>{money(c.purchase)}</dd></div><div className="transport-cost"><dt>Transport</dt><dd>{money(c.transport)}</dd></div><div><dt>Surplus +{settings.bufferPercent} %</dt><dd>{money(c.buffer)}</dd></div><div><dt>Autres frais & livraison</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div></dl><div className="suggestion"><span>Prix de revente suggéré</span><strong>{money(c.suggested)}</strong><small>Objectif : +{settings.profitPercent} % du coût total</small></div>{c.profit!==null&&<p>Bénéfice {p.sold?'réalisé sur coût estimé':'possible'} : <strong>{money(c.profit)}</strong></p>}{c.total!==null&&p.salePrice!==null&&p.salePrice<c.total*1.5&&<Alert severity="warning">Ce prix est inférieur à l’objectif de 50 %.</Alert>}<p className="subtext">{p.receivedAt?<>Arrivée réelle le {dateLabel(p.receivedAt)}<br/></>:c.journey.arrival&&<>Arrivée estimée à partir du {arrivalRange(c.journey)}<br/></>}{transitLabel(mode)} après le départ de Chine.</p>{c.total===null&&<Alert severity="info">Ajoute le poids ou le volume pour obtenir le total.</Alert>}</div>}</aside></div>
  </DialogContent>
  <DialogActions>
    {error&&<Alert severity="error" sx={{width:'100%'}}>{error}</Alert>}
@@ -139,11 +140,29 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
  </Dialog></Dialog>;
 }
 
+function RollingTotal({total}:{total:number|null}){
+ const amount=money(total);
+ return <div className="estimate-total" role="status" aria-atomic="true">
+   {total===null ? amount : <><span className="total-readable">{amount}</span>
+     <span aria-hidden="true" className="total-reels">
+       {Array.from(amount,(char,index)=>{
+         if(!/\d/.test(char))return char;
+         // Index depuis la droite pour conserver les unités quand le montant grandit.
+         const digit=Number(char);
+         return <span className="total-digit" key={amount.length-index}>
+           <span key={digit} data-roll={[(digit+8)%10,(digit+9)%10].join('\n')}>{char}</span>
+         </span>;
+       })}
+     </span>
+   </>}
+ </div>;
+}
+
 function LockedEstimate({planned,busy}:{planned:boolean;busy:boolean}){
  return <div className="locked-estimate">
    <div className="estimate-bar large" aria-hidden/>
    <dl>{['Achat converti','Transport','Surplus','Autres frais & livraison','Prix suggéré'].map(label=>
-     <div key={label}><dt>{label}</dt><dd className="estimate-bar" aria-hidden/></div>)}</dl>
+     <div key={label} className={label==="Transport"?"transport-cost":undefined}><dt>{label}</dt><dd className="estimate-bar" aria-hidden/></div>)}</dl>
    <div className="estimate-dots" aria-hidden><i/><i/><i/></div>
    <p>{busy?'Validation en cours…':planned?'Visualise la simulation pour découvrir les montants.':'Les montants seront visibles après enregistrement.'}</p>
  </div>
