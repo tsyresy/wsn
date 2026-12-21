@@ -67,6 +67,16 @@
 .ws-fields label{font-size:14px;font-weight:600}
 .ws-fields :is(input,textarea,select){display:block;margin-top:8px;background:#061b29bb;color:var(--light);border:var(--border);padding:14px;width:100%;border-radius:12px;font-weight:400;font-family:inherit;font-size:16px;resize:vertical;color-scheme:dark}
 .ws-fields output,.ws-plans strong{font-size:clamp(29px,3vw,44px);font-weight:700;color:#8ae4e2;letter-spacing:-.04em}
+.ws-rolling{font:inherit;letter-spacing:inherit;color:inherit}
+.total-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.total-reels{font-variant-numeric:tabular-nums}
+.total-digit{display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:middle}
+.total-digit>span{display:block}
+@media(prefers-reduced-motion:no-preference){
+  .total-digit>span{animation:total-roll .34s cubic-bezier(.2,.7,.25,1);position:relative}
+  .total-digit>span::before{content:attr(data-roll);white-space:pre;position:absolute;bottom:100%;left:0}
+}
+@keyframes total-roll{from{transform:translateY(200%)}to{transform:translateY(0)}}
 .ws-fields small,.ws-person span{color:#b1cbd6}
 .ws-pricing,.ws-person{text-align:center}
 .ws-pricing{padding:55px 0}

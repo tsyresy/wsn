@@ -3,6 +3,7 @@ import type {Profile} from './Subscriptions';
 import {costInputs,changedCosts,type Estimate} from './estimate';
 import { useRef,useState } from 'react';
 import StatusBadge from './StatusBadge';
+import {RollingNumber} from './RollingNumber';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Switch, TextField } from '@mui/material';
 import { departureRule, calculate, arrivalRange, transitLabel, parcelJourney, dateLabel, journeyInput, money, STATUSES, toKg, trackingNumber, validateParcel, volumeFromCm, type Parcel, type Settings } from './domain';
 const SUPPLIERS = ['Pinduoduo', 'Taobao', '1688', 'Alibaba', 'Xianyu'];
@@ -110,7 +111,7 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
  {!planned&&!demo&&c&&c.suggested!==null&&<Button type="button" size="small" onClick={()=>set('salePrice',c.suggested)}>Utiliser le prix suggéré</Button>}
  {!simulation&&<FormControlLabel control={<Switch checked={p.sold} onChange={e=>set('sold',e.target.checked)}/>} label="Colis vendu"/>}
  {simulation&&<><h3>Mon budget</h3><TextField label="Budget disponible pour cet achat (Ar)" type="number" value={budget} onChange={e=>setBudget(e.target.value)} slotProps={{htmlInput:{min:0,step:'any'}}}/>{budget!==''&&c&&c.total!==null&&<Alert severity={Number(budget)>=c.total?'success':'warning'}>{Number(budget)>=c.total?`Après cet achat : ${money(Number(budget)-c.total)} disponibles.`:`Budget insuffisant : il manque ${money(c.total-Number(budget))}.`}</Alert>}</>}
- </div><aside ref={panel} className="estimate-panel"><span className="eyebrow">ESTIMATION EN DIRECT</span><h3>{simulation?'Total dépensé (coût prévisionnel)':'Total dépensé'}</h3>{!c?<LockedEstimate planned={planned} busy={busy}/>:<div className="estimate-reveal"><RollingTotal total={c.total}/><p className="subtext">Montant indicatif · transport estimé</p><dl><div><dt>Achat converti</dt><dd>{money(c.purchase)}</dd></div><div className="transport-cost"><dt>Transport</dt><dd>{money(c.transport)}</dd></div><div><dt>Surplus +{settings.bufferPercent} %</dt><dd>{money(c.buffer)}</dd></div><div><dt>Autres frais & livraison</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div></dl><div className="suggestion"><span>Prix de revente suggéré</span><strong>{money(c.suggested)}</strong><small>Objectif : +{settings.profitPercent} % du coût total</small></div>{c.profit!==null&&<p>Bénéfice {p.sold?'réalisé sur coût estimé':'possible'} : <strong>{money(c.profit)}</strong></p>}{c.total!==null&&p.salePrice!==null&&p.salePrice<c.total*1.5&&<Alert severity="warning">Ce prix est inférieur à l’objectif de 50 %.</Alert>}<p className="subtext">{p.receivedAt?<>Arrivée réelle le {dateLabel(p.receivedAt)}<br/></>:c.journey.arrival&&<>Arrivée estimée à partir du {arrivalRange(c.journey)}<br/></>}{transitLabel(mode)} après le départ de Chine.</p>{c.total===null&&<Alert severity="info">Ajoute le poids ou le volume pour obtenir le total.</Alert>}</div>}</aside></div>
+ </div><aside ref={panel} className="estimate-panel"><span className="eyebrow">ESTIMATION EN DIRECT</span><h3>{simulation?'Total dépensé (coût prévisionnel)':'Total dépensé'}</h3>{!c?<LockedEstimate planned={planned} busy={busy}/>:<div className="estimate-reveal"><RollingNumber value={c.total}/><p className="subtext">Montant indicatif · transport estimé</p><dl><div><dt>Achat converti</dt><dd>{money(c.purchase)}</dd></div><div className="transport-cost"><dt>Transport</dt><dd>{money(c.transport)}</dd></div><div><dt>Surplus +{settings.bufferPercent} %</dt><dd>{money(c.buffer)}</dd></div><div><dt>Autres frais & livraison</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div></dl><div className="suggestion"><span>Prix de revente suggéré</span><strong>{money(c.suggested)}</strong><small>Objectif : +{settings.profitPercent} % du coût total</small></div>{c.profit!==null&&<p>Bénéfice {p.sold?'réalisé sur coût estimé':'possible'} : <strong>{money(c.profit)}</strong></p>}{c.total!==null&&p.salePrice!==null&&p.salePrice<c.total*1.5&&<Alert severity="warning">Ce prix est inférieur à l’objectif de 50 %.</Alert>}<p className="subtext">{p.receivedAt?<>Arrivée réelle le {dateLabel(p.receivedAt)}<br/></>:c.journey.arrival&&<>Arrivée estimée à partir du {arrivalRange(c.journey)}<br/></>}{transitLabel(mode)} après le départ de Chine.</p>{c.total===null&&<Alert severity="info">Ajoute le poids ou le volume pour obtenir le total.</Alert>}</div>}</aside></div>
  </DialogContent>
  <DialogActions>
    {error&&<Alert severity="error" sx={{width:'100%'}}>{error}</Alert>}
@@ -138,24 +139,6 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
    <DialogActions><Button autoFocus onClick={()=>setConfirmation(false)}>Retour</Button>
      <Button variant="contained" disabled={busy||exhausted} onClick={perform}>{recordingPayment?'Confirmer et suivre':'Confirmer la correction'}</Button></DialogActions>
  </Dialog></Dialog>;
-}
-
-function RollingTotal({total}:{total:number|null}){
- const amount=money(total);
- return <div className="estimate-total" role="status" aria-atomic="true">
-   {total===null ? amount : <><span className="total-readable">{amount}</span>
-     <span aria-hidden="true" className="total-reels">
-       {Array.from(amount,(char,index)=>{
-         if(!/\d/.test(char))return char;
-         // Index depuis la droite pour conserver les unités quand le montant grandit.
-         const digit=Number(char);
-         return <span className="total-digit" key={amount.length-index}>
-           <span key={digit} data-roll={[(digit+8)%10,(digit+9)%10].join('\n')}>{char}</span>
-         </span>;
-       })}
-     </span>
-   </>}
- </div>;
 }
 
 function LockedEstimate({planned,busy}:{planned:boolean;busy:boolean}){

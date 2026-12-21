@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {guides} from './guides';
 import {pages} from './pages';
 import {toolResult} from './tools';
-import {money} from '../domain';
+import {RollingNumber,fmtX,fmtMoney} from '../RollingNumber';
 import {track} from '../analytics';
 
 export const networks=[
@@ -66,7 +66,7 @@ function Calculator({volume}:{volume:boolean}){
     set(next);
     if(toolResult(volume,next)!==null)track(volume?'cbm_used':'currency_used');
    }}/></label>)}
-   <output aria-live="polite">{result===null?'À vérifier':volume?result.toLocaleString('fr-FR',{maximumSignificantDigits:12})+' m³':money(result)}</output>
+   <output aria-live="polite">{result===null?'À vérifier':<RollingNumber value={result} className="ws-rolling" format={volume?n=>fmtX(n)+' m³':fmtMoney}/>}</output>
    <small>{result===null?'Saisis des nombres positifs.'+(volume?' Le nombre de cartons doit être entier.':''):volume?'Volume total des cartons identiques.':'Conversion indicative, arrondie à l’ariary.'}</small>
   </div>
  </section>;

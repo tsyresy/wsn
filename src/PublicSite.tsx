@@ -8,6 +8,7 @@ import Brand from './Brand';
 import {useEffect, useRef, useState} from 'react';
 import {ArrowForwardRounded as Arrow, CheckRounded, CloseRounded, MenuRounded, PlayArrowRounded, PublicRounded, EastRounded, ContentCopyRounded} from '@mui/icons-material';
 import {DEFAULT_MODES, transitLabel, money} from './domain';
+import {RollingNumber} from './RollingNumber';
 import './public.css';
 
 const menu = [['/', 'Accueil'], ['/#outils', 'Fonctionnalités'], ['/guides','Guides'], ['/tarifs', 'Tarifs'], ['/a-propos', 'À propos'], ['/contact', 'Contact']];
@@ -50,7 +51,7 @@ function Estimator({dedicated=false}:{dedicated?:boolean}={}){
     <div className="ws-panel ws-fields">
       <label>Transport<select value={modeId} onChange={e=>{touch(true);setMode(e.target.value);setQuantity(e.target.value.startsWith('sea')?'0,1':'2')}}>{DEFAULT_MODES.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       <label>{mode.unit==='kg'?'Poids':'Volume'} ({mode.unit})<input inputMode="decimal" value={quantity} onChange={e=>{touch(true);setQuantity(e.target.value)}}/></label>
-      <output aria-live="polite">{valid?money(value*mode.rate):mode.id==='sea-small'?'Indique un volume entre 0 et 0,25 m³ exclus.':'Indique une mesure positive.'}</output>
+      <output aria-live="polite">{valid?<RollingNumber value={value*mode.rate} className="ws-rolling"/>:mode.id==='sea-small'?'Indique un volume entre 0 et 0,25 m³ exclus.':'Indique une mesure positive.'}</output>
       <small>{money(mode.rate)}/{mode.unit} · {transitLabel(mode)} après le départ<br/>Transport seul, hors surplus et autres frais.</small>
     </div>
   </section>;
