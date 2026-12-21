@@ -4,8 +4,9 @@ export function track(event:Action){
  startMeasurement();
  if(!started||sent.has(event)||!allowed())return;
  sent.add(event);
- const browser=window as Window & {dataLayer?:unknown[]};
- (browser.dataLayer??=[]).push({event});
+ // GTM configure la destination. Une seule commande GA4, sans seconde balise de page.
+ const browser=window as Window & {gtag?:(type:'event',action:Action,options:{send_to:string})=>void};
+ browser.gtag?.('event',event,{send_to:'G-Y2KV3DXLRG'});
 }
 export function allowed(){
  try{return localStorage.getItem('ws-audience')==='yes'}catch{return false}

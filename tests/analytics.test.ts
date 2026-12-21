@@ -4,7 +4,8 @@ import {startMeasurement,track} from '../src/analytics.ts';
 
 test('Mesure volontaire, sans jetons ni chiffres métier et sans doublon',()=>{
  let consent='no';
- const browser={dataLayer:[] as Record<string,unknown>[],self:1,top:1};
+ const commands:unknown[][]=[];
+ const browser={gtag:(...args:unknown[])=>commands.push(args),dataLayer:[] as Record<string,unknown>[],self:1,top:1};
  const location={pathname:'/',search:'',hash:''};
  const scripts:unknown[]=[];
  Object.assign(globalThis,{window:browser,location,localStorage:{getItem:()=>consent},document:{
@@ -27,8 +28,8 @@ test('Mesure volontaire, sans jetons ni chiffres métier et sans doublon',()=>{
  location.search='';
  track('cbm_used');track('cbm_used');
  assert.equal(scripts.length,1);
- assert.deepEqual(browser.dataLayer.slice(1),[{event:'cbm_used'}]);
+ assert.deepEqual(commands,[['event','cbm_used',{send_to:'G-Y2KV3DXLRG'}]]);
  consent='no';
  track('demo_start');
- assert.equal(browser.dataLayer.length,2);
+ assert.equal(commands.length,1);
 });

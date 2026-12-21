@@ -12,7 +12,7 @@ Après publication, contrôler sur www les liens directs, le HTML initial, le si
 
 Le conteneur se charge après accord dans le navigateur. La préférence est modifiable en pied de page. Les URL avec paramètres, les liens contenant des jetons, les cadres de retour de paiement et les écrans d’administration sont exclus au chargement. Ne pas ajouter de collecte automatique des valeurs de formulaire, des textes du tableau de bord, des URL privées, des identifiants ou des informations de paiement.
 
-Dans le conteneur existant, contrôler la balise Google du flux Web Woosensi avant d’en créer une autre. Limiter les vues de pages aux chemins publics. Pour les actions ci-dessous, utiliser un déclencheur d’événement personnalisé limité aux noms du tableau et une balise d’événement GA4 dont le nom est la variable intégrée Event. Ne pas envoyer tout le contenu de la couche de données. Vérifier le résultat dans Tag Assistant puis DebugView avant de considérer GA4 comme opérationnel.
+Le conteneur configure déjà la destination Google Analytics de Woosensi. Les actions ci-dessous sont envoyées au flux Web par la commande `gtag('event', …)` après accord. Éviter de doubler ces actions avec une seconde règle GTM ou une seconde balise de page. Ne pas envoyer tout le contenu de la couche de données. Vérifier le résultat dans Tag Assistant puis DebugView avant de considérer GA4 comme opérationnel.
 
 | Événement | Condition |
 | --- | --- |
