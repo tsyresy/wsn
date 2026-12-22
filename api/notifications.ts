@@ -1,6 +1,6 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {googleTransport,compose} from '../server/mailer.mjs';
-import {runMail} from '../server/mailWorker.ts';
+import {runMail} from '../server/mailWorker.js';
 
 export default async function handler(req:IncomingMessage,res:ServerResponse){
  res.setHeader('Cache-Control','private, no-store');

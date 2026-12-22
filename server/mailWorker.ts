@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {notices,type Account,type Notice} from './mailRules.ts';
+import {notices,type Account,type Notice} from './mailRules.js';
 
 type Rpc=(name:string,params?:Record<string,unknown>)=>Promise<unknown>;
 type Send=(recipient:string,items:Notice[])=>Promise<void>;

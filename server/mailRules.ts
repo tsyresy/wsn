@@ -1,4 +1,4 @@
-import {DEFAULT_MODES,STATUSES,arrivalRange,dateLabel,journeyInput,journeyTime,parcelJourney,type Mode,type Parcel} from '../src/domain.ts';
+import {DEFAULT_MODES,STATUSES,arrivalRange,dateLabel,journeyInput,journeyTime,parcelJourney,type Mode,type Parcel} from '../src/domain.js';
 
 export type Tier='standard'|'pro'|'admin';
 export type Account={
