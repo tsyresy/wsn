@@ -1,10 +1,14 @@
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import {track} from './analytics';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import {useEffect,useRef,useState} from 'react';
-import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle,DialogActions} from '@mui/material';
+import {Alert,Button,Chip,IconButton,Dialog,DialogContent,DialogTitle} from '@mui/material';
 import {supabase} from './supabase';
 import './subscriptions.css';
 
@@ -170,23 +174,50 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
       </div>
     </Dialog>}
     {message&&<Alert severity="info" action={order?<Button onClick={()=>setRetry(n=>n+1)}>Vérifier</Button>:undefined}>{message}</Alert>}
-    <Dialog open={open} onClose={()=>!busy&&setOpen(false)} fullWidth maxWidth="sm">
-      <DialogTitle className="om-offer-title">Abonnement Orange Money {sandbox!==undefined&&<PaymentMode sandbox={sandbox}/>}</DialogTitle>
+    <Dialog open={open} onClose={()=>!busy&&setOpen(false)} fullWidth maxWidth={false}
+      className={'om-offers'+(p.plan==='pro'?' om-single':'')} aria-labelledby="om-choose">
+      <DialogTitle className="om-offer-title" id="om-choose">
+        {p.plan==='pro'?'Renouvelle ta formule':'Choisis ta formule'}
+        <IconButton disabled={busy} onClick={()=>setOpen(false)} aria-label="Fermer"><CloseRounded/></IconButton>
+      </DialogTitle>
       <DialogContent>
-        <p>Visualiser une simulation utilise un crédit, même sans enregistrement. Enregistrer le résultat est gratuit. Le passage à un achat payé compte comme un colis. Supprimer une entrée ne restitue pas de crédit.</p>
+        <div className="om-method">Orange Money {sandbox!==undefined&&<PaymentMode sandbox={sandbox}/>}</div>
         {sandbox&&<Alert severity="warning">Mode test Orange Money. Aucun paiement réel. Accès réservé aux comptes de test.</Alert>}
         {issue&&<Alert severity="error" action={sandbox===undefined?<Button onClick={()=>retryOptions(n=>n+1)}>Réessayer</Button>:undefined}>{issue}</Alert>}
-        <p>Chaque paiement couvre 30 jours. Sans renouvellement, tu repasses en Free. Tes colis restent accessibles.</p>
-        {p.plan==='standard'&&<p>Le passage à Pro démarre immédiatement un nouveau cycle de 30 jours et remplace la période Standard restante.</p>}
-        <p>Tu choisis librement de souscrire. Un paiement valide n’est pas remboursable, sous réserve des droits impératifs applicables. <a style={{color:'#8ae4e2'}} href="/conditions" target="_blank" rel="noopener noreferrer">Lire les conditions</a></p>
-        {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>
-          <div key={a.id} className="sub-option">
-            <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small>{a.id==='pro'&&<small>Chatbot Pro · Agent IA pour estimer tes colis en photo</small>}</div>
-            <Button disabled={busy||remaining>0||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{remaining>0?'Réessayer dans '+remaining+' s':sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}</Button>
-          </div>)}
-        <small>Un renouvellement de la même formule ajoute 30 jours à sa date de fin. Les quotas restent sur des cycles de 30 jours.</small>
+        {p.plan==='standard'&&<Alert severity="info">Passer à Pro remplace immédiatement la période Standard restante et démarre un cycle de 30 jours.</Alert>}
+        <div className="om-cards">
+          {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>{
+            const pro=a.id==='pro';
+            const benefits=pro?['Suivi prévisionnel et alertes','Calcul du transport et des prix de revente','E-mails détaillés à chaque étape et rappels','Exports CSV et PDF imprimables','Bilan des ventes et bénéfices','Chatbot IA sur photo · 5 estimations par jour']:
+              ['Suivi prévisionnel et alertes','Calcul du transport et des prix de revente','E-mails essentiels de suivi et d’échéance','Export CSV des colis'];
+            return <article key={a.id} className={'om-plan om-'+a.id}
+              onPointerMove={event=>{
+                const card=event.currentTarget,rect=card.getBoundingClientRect();
+                card.style.setProperty('--px',event.clientX-rect.left+'px');
+                card.style.setProperty('--py',event.clientY-rect.top+'px');
+              }}>
+              <header><span>{pro?<AutoAwesomeRounded/>:<Inventory2Outlined/>}</span><h3>{a.name}</h3>
+                {a.id===p.plan&&<small>Formule actuelle</small>}</header>
+              <p>{a.intro}</p>
+              <div className="om-price"><strong>{a.price.toLocaleString('fr-FR')}</strong> MGA <small>/ 30 jours</small></div>
+              <div className="om-limits"><span><b>{a.limit}</b> colis</span><span><b>{a.simulations}</b> simulations</span></div>
+              <ul>{benefits.map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
+              <Button disabled={busy||remaining>0||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained"
+                endIcon={!busy&&!remaining&&sandbox!==undefined?<ArrowForwardRounded/>:undefined}>
+                {remaining>0?'Réessayer dans '+remaining+' s':sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}
+              </Button>
+            </article>
+          })}
+        </div>
+        <div className="om-terms">
+          <p>Sans renouvellement après 30 jours, tu repasses en Free et tes colis restent accessibles.</p>
+          <details><summary>Comment fonctionnent les crédits et le renouvellement ?</summary>
+            <p>Visualiser une simulation utilise un crédit. Enregistrer le résultat est gratuit. Un achat payé compte comme un colis. Supprimer une entrée ne restitue pas de crédit.</p>
+            <p>Renouveler la même formule ajoute 30 jours à sa date de fin. Les quotas restent sur des cycles de 30 jours.</p>
+          </details>
+          <p>Tout paiement validé est non remboursable, sous réserve des droits impératifs applicables. <a href="/conditions" target="_blank" rel="noopener noreferrer">Lire les conditions</a></p>
+        </div>
       </DialogContent>
-      <DialogActions><Button disabled={busy} onClick={()=>setOpen(false)}>Fermer</Button></DialogActions>
     </Dialog>
   </>;
 }

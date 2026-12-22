@@ -1,9 +1,8 @@
-.sub-bar,.sub-option{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px;border-radius:18px;margin:20px 0}
-.sub-bar>div,.sub-option>div{min-width:0;overflow-wrap:anywhere}
-.sub-bar strong,.sub-option strong{color:#8ae4e2;font-size:18px}
-.sub-bar small,.sub-option small{display:block;color:#b5cbd4;margin:4px 0}
-.sub-option{background:#081f2c}
-@media(max-width:580px){.sub-bar>.MuiButton-root,.sub-option>.MuiButton-root{width:100%}}
+.sub-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px;border-radius:18px;margin:20px 0}
+.sub-bar>div{min-width:0;overflow-wrap:anywhere}
+.sub-bar strong{color:#8ae4e2;font-size:18px}
+.sub-bar small{display:block;color:#b5cbd4;margin:4px 0}
+@media(max-width:580px){.sub-bar>.MuiButton-root{width:100%}}
 
 .om-offer-title,.om-head,.om-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .om-dialog .MuiDialog-paper{height:min(840px,94dvh);max-height:94dvh;border-radius:22px;overflow:hidden}
@@ -24,4 +23,76 @@
   .om-head .MuiChip-root{grid-row:2;justify-self:start}
   .om-head button{grid-column:2;grid-row:1}
   .om-footer{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+}
+
+/* Choix de formule, avant le formulaire hébergé par Orange. */
+.om-offers .MuiBackdrop-root{background:#050918a8;backdrop-filter:blur(6px)}
+.om-offers .MuiDialog-paper{
+  --muted:#bcc9e4;color:#f5f7ff;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;
+  background:radial-gradient(ellipse at 94% 22%,#29437a88,transparent 56%),linear-gradient(145deg,#1c2747,#10172d);
+  border:1px solid #cad9ff30;border-radius:30px;box-shadow:0 30px 110px #050b23b0;
+  width:min(870px,calc(100% - 32px));margin:12px;max-height:calc(100dvh - 24px)
+}
+.om-single .MuiDialog-paper{max-width:480px}
+.om-offers .om-offer-title{padding:22px 26px 0;justify-content:space-between;line-height:1.2;letter-spacing:-.8px;font-size:26px;font-weight:700}
+.om-offer-title .MuiIconButton-root{background:#ffffff0d;color:#e2eaff;border:1px solid #ffffff18;padding:6px}
+.om-offers .MuiDialogContent-root{padding:0 26px 22px;scrollbar-width:thin}
+.om-method{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:3px 0 16px}
+.om-method .MuiChip-root{height:23px;font-size:12px}
+.om-method .MuiChip-icon{color:inherit;font-size:15px}
+.om-offers .MuiAlert-root{margin:10px 0}
+.om-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.om-single .om-cards{grid-template-columns:1fr}
+.om-plan{
+  --accent:#8cdcff;--light:#48b3ff;--base:#182440;
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
+  border-radius:24px;padding:21px;border:1px solid #b0d1ff38;
+  background:linear-gradient(150deg,#ffffff0d,transparent 55%),var(--base);
+  box-shadow:inset 0 1px #ffffff10,0 10px 26px #060d271f;
+  transition:transform .25s,border-color .25s,box-shadow .25s
+}
+.om-pro{--accent:#bfcaff;--light:#6687ff;--base:#1e2c5c;border-color:#829dff91}
+.om-plan:before,.om-plan:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.om-plan:before{inset:0;background:radial-gradient(260px circle at var(--px,85%) var(--py,0%),var(--light),transparent);opacity:.12;transition:opacity .3s}
+.om-plan:after{left:-15%;right:-15%;bottom:-34px;height:86px;filter:blur(12px);background:radial-gradient(ellipse at 27% 60%,#e2f7ff,var(--light) 16%,transparent 38%),radial-gradient(ellipse at 68% 50%,#396aff,transparent 58%);opacity:.55;animation:om-drift 6s ease-in-out infinite alternate}
+.om-pro:after{animation-delay:-4s;opacity:.95}
+@keyframes om-drift{from{transform:translateX(-10%)}to{transform:translateX(12%)}}
+.om-plan:is(:hover,:focus-within,:active){transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 30px #03092155,inset 0 0 24px #91c7ff12}
+.om-plan:is(:hover,:focus-within,:active):before{opacity:.29}
+.om-plan header,.om-plan header span,.om-plan li,.om-limits,.om-price{display:flex;align-items:center;gap:10px}
+.om-plan header span{border-radius:13px;background:#0b143b75;color:var(--accent);padding:9px;box-shadow:inset 0 1px 1px #dceaff33}
+.om-plan h3{font-size:22px;margin:0;letter-spacing:-.5px}
+.om-plan header small{margin-left:auto;color:var(--accent);font-size:12px}
+.om-plan p,.om-terms p{margin:7px 0;color:var(--muted);line-height:1.5}
+.om-plan p{font-size:14px}
+.om-price{align-items:baseline;font-size:16px;font-weight:600;gap:7px;flex-wrap:wrap;margin:4px 0 15px}
+.om-price strong{font-size:36px;line-height:1.2;letter-spacing:-1.4px}
+.om-price small{color:var(--muted);font-weight:400}
+.om-limits{padding:12px 0;background:#08122c66;border-radius:15px;border:1px solid #c1d8ff19;gap:0}
+.om-limits span{flex:1;text-align:center;font-size:14px;color:#d3ddf5}
+.om-limits span+span{border-left:1px solid #ffffff26}
+.om-limits b{font-size:21px;color:var(--accent);margin-right:3px}
+.om-plan ul{padding:0;list-style:none;margin:17px 0 20px;display:grid;gap:9px}
+.om-plan li{font-size:14px;line-height:1.4;align-items:flex-start;color:#edf2ff}
+.om-plan li svg{color:var(--accent);background:#ffffff10;border-radius:50%;padding:2px;font-size:18px;flex:none}
+.om-plan .MuiButton-root{margin-top:auto;border-radius:30px;min-height:46px;background:#eff5ff;color:#101b3b;font-weight:700;box-shadow:0 4px 20px #08163e44}
+.om-plan .MuiButton-root:hover{background:white;box-shadow:0 0 22px #9acbff80}
+.om-plan .MuiButton-root:active{transform:scale(.97)}
+.om-plan .MuiButton-root.Mui-disabled{background:#ffffff25;color:#ddd}
+.om-terms{font-size:13px;margin-top:16px;color:var(--muted)}
+.om-terms summary,.om-terms a{cursor:pointer;color:#c2d8ff}
+.om-terms p:last-child{margin-bottom:0}
+@media(max-width:740px){
+  .om-cards{grid-template-columns:1fr}
+  .om-offers .MuiDialog-paper{width:calc(100% - 16px);margin:8px;border-radius:22px}
+  .om-offers .om-offer-title{padding:14px 14px 4px;font-size:20px;gap:3px}
+  .om-offer-title .MuiIconButton-root{padding:4px}
+  .om-offers .MuiDialogContent-root{padding:0 12px 16px}
+  .om-plan{padding:15px;border-radius:19px}
+  .om-limits b{display:block;line-height:1.2}
+  .om-price strong{font-size:30px}
+  .om-plan header small{max-width:68px}
+}
+@media(prefers-reduced-motion:reduce){
+  .om-plan,.om-plan:before,.om-plan:after,.om-plan .MuiButton-root{animation:none;transition:none;transform:none!important}
 }
