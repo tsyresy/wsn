@@ -49,12 +49,16 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
     enforce: 'post',
     configureServer(server) {
       // Middleware de développement uniquement, aucun secret intégré au client.
-      const local = loadEnv(server.config.mode, process.cwd(), ['OM_', 'SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','VITE_SUPABASE_','VITE_SITE_URL']);
+      const local = loadEnv(server.config.mode, process.cwd(), ['DEEPSEEK_API_KEY','OM_', 'SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','VITE_SUPABASE_','VITE_SITE_URL']);
 
       server.middlewares.use(async (req,res,next)=>{
         const route=req.url?.split('?')[0];
-        if (route !== '/api/orange' && route !== '/api/demo') return next();
+        if (route !== '/api/orange' && route !== '/api/demo' && route !== '/api/chatbot') return next();
         try {
+          if(route==='/api/chatbot'){
+            const {handleChatbot}=await server.ssrLoadModule('/api/chatbot.js');
+            return await handleChatbot(req,res,local);
+          }
           if(route==='/api/demo'){
             const {handleDemo}=await server.ssrLoadModule('/api/demo.js');
             return await handleDemo(req,res,local);

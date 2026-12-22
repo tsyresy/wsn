@@ -82,6 +82,6 @@
       "destination": "/espace"
     }
   ],
-  "functions": {"api/notifications.ts": {"maxDuration": 60}},
+  "functions": {"api/chatbot.js": {"maxDuration": 60}, "api/notifications.ts": {"maxDuration": 60}},
   "cleanUrls": true
 }

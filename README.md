@@ -129,3 +129,9 @@ Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. Le tableau d
 - `VITE_CONTACT_EMAIL` est l’adresse publique proposée dans la messagerie du visiteur. Par défaut, les demandes sont adressées à contact.woosensi@waviloidstudio.com. Le visiteur peut aussi copier son message.
 
 Les formules sont affichées dans `src/Subscriptions.tsx`. Voir [la procédure d’activation Supabase et Orange Money](ABONNEMENTS.md) avant tout déploiement de cette version.
+
+### Chatbot d’estimation
+
+Renseigner `DEEPSEEK_API_KEY` côté serveur dans .env et dans les environnements Vercel concernés. Redémarrer Vite ou redéployer après modification. Ne jamais préfixer cette clé par VITE_. La fonction POST /api/chatbot utilise la session Supabase et la fonction wsn_claim_chatbot. Exécuter uniquement `supabase/chatbot.sql` une fois sur la base existante avant publication. Accès réservé aux administrateurs et abonnés Pro actifs.
+
+Le navigateur réencode une image en JPEG. DeepSeek Flash reçoit cette image et, si fourni, le lien public à consulter. Certaines fiches sont inaccessibles. Le poids volumétrique en kg vaut le volume en m³ multiplié par 200 (diviseur 5 000 en cm³/kg). Les estimations restent indicatives. Aucun historique de photos en base et aucun débit des quotas de simulation. Chaque requête Pro validée consomme un des cinq appels quotidiens juste avant envoi à DeepSeek, même si le fournisseur échoue. Remise à zéro à minuit à Madagascar. Les administrateurs sont exemptés.

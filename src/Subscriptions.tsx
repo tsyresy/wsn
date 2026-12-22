@@ -156,7 +156,7 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
         <p>Tu choisis librement de souscrire. Un paiement valide n’est pas remboursable, sous réserve des droits impératifs applicables. <a style={{color:'#8ae4e2'}} href="/conditions" target="_blank" rel="noopener noreferrer">Lire les conditions</a></p>
         {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>
           <div key={a.id} className="sub-option">
-            <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small></div>
+            <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small>{a.id==='pro'&&<small>Chatbot Pro · Agent IA pour estimer tes colis en photo</small>}</div>
             <Button disabled={busy||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}</Button>
           </div>)}
         <small>Un renouvellement de la même formule ajoute 30 jours à sa date de fin. Les quotas restent sur des cycles de 30 jours.</small>

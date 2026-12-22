@@ -138,12 +138,12 @@ function Home({signedIn}:{signedIn:boolean}){
 function Pricing(){
   return <section className="ws-pricing ws-inner">
     <span className="ws-label">Abonnements mensuels</span><h1>Choisis ta <em>formule.</em></h1>
-    <p>Les mêmes outils, selon le nombre de colis que tu gères chaque mois.</p>
+    <p>Choisis les outils et le nombre de colis qui correspondent à ton activité.</p>
     <div className="ws-plans">{plans.map(({id,name,price,limit,simulations,intro})=><article key={name} className="ws-panel">
       <h2>{name}</h2>
       <strong>{new Intl.NumberFormat('fr-FR').format(price)} MGA <small>/ 30 jours</small></strong>
       <p>{intro}</p>
-      <ul>{[limit+' colis par cycle',simulations+' simulations par cycle','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente',...(price?['Export CSV des colis',id==='pro'?'E-mails détaillés à chaque statut et rappels':'E-mails essentiels de suivi et d’échéance']:[]),...(id==='pro'?['Bilan des ventes et bénéfices']:[])].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
+      <ul>{[limit+' colis par cycle',simulations+' simulations par cycle','Suivi prévisionnel et alertes','Simulation des frais de transport','Calcul des prix de revente',...(price?['Export CSV des colis',id==='pro'?'E-mails détaillés à chaque statut et rappels':'E-mails essentiels de suivi et d’échéance']:[]),...(id==='pro'?['Bilan des ventes et bénéfices','Accès au Chatbot Pro, ton agent IA pour estimer un colis en photo']:[])].map(item=><li key={item}><CheckRounded/>{item}</li>)}</ul>
       <a className="ws-btn" href={price?'/connexion?plan='+id:'/inscription'}>{price?'Choisir '+name:'Créer mon compte'} <Arrow/></a>
     </article>)}</div>
     <p>Chaque cycle dure 30 jours. Sans renouvellement via Orange Money, ton compte repasse en Free.</p>

@@ -1,0 +1,41 @@
+.ws-bot{outline:none;display:flex;flex:1 0 auto;min-height:100dvh;color:#fafbff;background:radial-gradient(ellipse at 56% 14%,#1f2939 0,transparent 55%),linear-gradient(167deg,#161b24,#07090e 85%);font-size:15px}
+.ws-bot aside{display:flex;flex-direction:column;gap:12px;width:240px;padding:32px 18px;background:linear-gradient(142deg,#ffffff0c,#0002);border-right:1px solid #ffffff15}
+.ws-bot aside b{font-size:25px;letter-spacing:-1px;margin:0 12px 28px}
+.ws-bot aside span:not(.MuiButton-startIcon){color:#fa8748}
+.ws-bot aside small{margin:auto 12px 0}
+.ws-bot .MuiButton-root{color:#e6edf4;font-size:14px;justify-content:flex-start;font-weight:500;padding:10px 13px;border-radius:12px}
+.ws-bot .MuiIconButton-root{color:#eee}
+.bot-page{flex:1;min-width:0;display:flex;flex-direction:column}
+.bot-top,.bot-actions,.bot-preview,.bot-top strong,.ws-bot label{display:flex;align-items:center;gap:10px}
+.bot-top,.bot-actions{justify-content:space-between;flex-wrap:wrap}
+.bot-top{padding:18px 26px}
+.bot-top strong,.bot-actions .MuiButton-root,.bot-top button{background:linear-gradient(#ffffff0d,#ffffff04);border:1px solid #ffffff14;border-radius:11px}
+.bot-top strong{padding:9px 14px;font-size:14px;font-weight:500}
+.bot-center{margin:auto;width:min(760px,92%);text-align:center;padding:16px 0 4vh}
+.bot-orb{width:84px;aspect-ratio:1;border-radius:50%;margin:0 auto 26px;background:radial-gradient(circle at 30% 37%,#273864,transparent 40%),radial-gradient(circle at 29% 74%,#7de5fa,transparent 42%),radial-gradient(circle at 80% 32%,#ffdea7,transparent 55%),linear-gradient(150deg,#86f3ee,#995fa7 60%,#ff8141);box-shadow:inset 2px 2px 6px white,inset -4px -7px 6px #18255180,0 0 48px #829afa50;border:1px solid #ffffff90}
+@media(prefers-reduced-motion:no-preference){.bot-orb.working{animation:bot-spin 2s linear infinite}}
+@keyframes bot-spin{to{transform:rotate(360deg)}}
+.bot-center h1{text-wrap:balance;font-size:clamp(24px,3vw,34px);font-weight:500;line-height:1.2;letter-spacing:-.8px;margin:0}
+.bot-center p,.ws-bot small,.bot-metrics{color:#b7c0ce}
+.bot-center small{display:block;max-width:510px;margin:22px auto 0;line-height:1.65}
+.bot-center form,.bot-metrics>div{background:linear-gradient(150deg,#ffffff0b,#ffffff03);border:1px solid #ffffff1c;border-radius:18px;padding:20px;text-align:left}
+.bot-center form{margin:38px 0 14px}
+.ws-bot label{color:#a8b4c5;margin-bottom:34px}
+.ws-bot label input{flex:1;min-width:0;padding:6px;background:transparent;border:0;color:white;font:inherit}
+.ws-bot input::placeholder{color:#bcc4cf}
+.bot-actions .MuiButton-contained{background:#a5ede7;color:#0c222c}
+.ws-bot .Mui-disabled{opacity:.55;color:#dfe4ee;background:#ffffff0d}
+.bot-preview{margin-bottom:12px}
+.bot-preview img{width:96px;height:88px;object-fit:contain;background:#0003;border-radius:10px}
+.bot-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:14px;margin-bottom:12px}
+.bot-metrics strong{display:block;font-size:21px;color:white;margin-top:6px;overflow-wrap:anywhere}
+.bot-center [role=alert]{color:#ffb298}
+@media(max-width:900px){.ws-bot aside{display:none}}
+@media(max-width:600px){
+ .bot-top{padding:12px}.bot-center{padding:14px 0 30px}.bot-orb{width:60px;margin-bottom:16px}
+ .bot-center form{margin-top:22px;padding:12px}.bot-metrics{grid-template-columns:1fr;gap:6px}
+ .bot-metrics>div{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;border-radius:12px}
+ .bot-metrics strong{font-size:16px;margin:0;text-align:right}
+ .bot-actions .MuiButton-root{font-size:13px;padding:9px;justify-content:center;flex:auto}
+ .ws-bot label{margin-bottom:20px}
+}
