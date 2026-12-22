@@ -33,3 +33,27 @@ test('Notifications : les six statuts confirmés sont réservés à Pro et admin
     assert.deepEqual(titles,(tier==='standard'?['Arrivé à Madagascar']:STATUSES.slice(1)).map(s=>'Statut confirmé · '+s));
   }
 });
+
+test('Arrivée : un rappel par jour à Madagascar, bornes incluses, jusqu’au retrait',()=>{
+  for(const tier of ['standard','pro','admin'] as const){
+    const parcel={id:'test',name:'Article',status:'Vers Madagascar',modeId:'air-express',
+      paidAt:'2026-12-18T09:00',departedAt:'2026-12-24T09:00'} as Account['parcels'][number];
+    const account:Account={tier,owner:'a',email:'test@example.test',expires:'2099-01-01',modes:[],changes:[],parcels:[parcel]};
+    const daily=(time:string)=>notices(account,Date.parse(time)).filter(n=>n.key.includes(':arrival:'));
+    assert.deepEqual(daily('2026-12-28T20:59Z'),[]);
+    assert.equal(daily('2026-12-28T21:00Z')[0].key,'test:arrival:2026-12-29');
+    assert.equal(daily('2026-12-29T20:59Z')[0].key,'test:arrival:2026-12-29');
+    parcel.status='Arrivé à Madagascar';
+    parcel.receivedAt='2026-12-29T12:00';
+    parcel.pickupCode='0042-TEST';
+    assert.equal(daily('2026-12-29T17:00Z')[0].key,'test:arrival:2026-12-29');
+    assert.equal(daily('2026-12-29T21:00Z')[0].key,'test:arrival:2026-12-30');
+    const last=daily('2026-12-31T20:59Z');
+    assert.equal(last.length,1);
+    assert.equal(last[0].key,'test:arrival:2026-12-31');
+    assert.ok(!JSON.stringify(last).includes(parcel.pickupCode));
+    assert.deepEqual(notices(account,Date.parse('2026-12-31T21:00Z')),[]);
+    parcel.status='Récupéré';
+    assert.deepEqual(notices(account,Date.parse('2026-12-30T08:00Z')),[]);
+  }
+});

@@ -61,12 +61,16 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
        return;
      }
      await onSave({...p,...(current?{estimateId:current.id}:{}),supplier:p.supplier.trim()||(supplierChoice==='Autres'?'Autres':''),
-       orderReference:initial.status!=='À acheter'&&!creating&&initial.orderReference?.trim()?initial.orderReference:p.orderReference?.trim(),tracking:p.tracking.trim()});
+       orderReference:initial.status!=='À acheter'&&!creating&&initial.orderReference?.trim()?initial.orderReference:p.orderReference?.trim(),tracking:p.tracking.trim(),pickupCode:p.pickupCode?.trim()});
    }catch(err){setError(err instanceof Error?err.message:'Enregistrement impossible.');}
    finally{pending.current=false;setBusy(false);}
  }
  function submit(e:React.FormEvent){
    e.preventDefault();
+   if(stage===6&&initial.pickupCode&&!p.pickupCode?.trim()){
+     setError('Conserve un code de retrait pour ce colis récupéré.');
+     return;
+   }
    if(pending.current||exhausted||justRevealed)return;
    const issue=recordingPayment&&!p.orderReference?.trim()?'Renseigne le numéro ou la référence de commande.':
      planned&&p.measure===null&&(needsQuote||liveAdmin)?'Ajoute le poids ou le volume pour compléter la simulation.':validateParcel(p,settings);
@@ -104,6 +108,8 @@ export default function ParcelForm({profile,reload,demo,onOffers,initial,setting
  {stage>=3&&dateField('warehouseAt','Arrivée à l’entrepôt (GMT+3)')}
  {stage>=4&&dateField('departedAt','Départ vers Madagascar (GMT+3)')}
  {stage>=5&&dateField('receivedAt','Arrivée réelle à Madagascar (GMT+3)')}
+ {stage>=5&&<TextField label="Code de retrait" autoComplete="off" value={p.pickupCode??''}
+   onChange={e=>set('pickupCode',e.target.value)} required={stage===6&&!!initial.pickupCode}/>}
  {stage===1&&<div className="subtext">Le suivi sera demandé 24 h après le paiement.</div>}
  </>}
  </>}

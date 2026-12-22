@@ -55,26 +55,18 @@ export function notices(account:Account,now=Date.now()):Notice[]{
    if(stage===6)continue;
    const paid=journeyTime(p.paidAt);
    const elapsed=(now-paid)/hour;
-   if(stage===5){
-     const received=journeyTime(p.receivedAt);
-     const days=Math.floor((now-received)/(24*hour));
-     if(days>=1&&days<2||full&&days>=3&&days<4)
-       add('pickup:'+days,'Pense à récupérer ton colis','Contacte ton transitaire pour le retrait. Si tu as déjà récupéré ce colis, confirme « Récupéré » dans ton espace.');
-     continue;
-   }
-   if(!(elapsed>=0))continue;
-   if(shipment?.arrival&&shipment.arrivalMax&&today>=shipment.arrival){
-     const late=delta(shipment.arrivalMax);
-     if(late>0){
-       if(late<=2||full&&late===4)
-         add('overdue:'+shipment.arrivalMax+':'+(late<=2?1:4),'Date maximale estimée dépassée',
-           'La période prévue se terminait le '+dateLabel(shipment.arrivalMax)+'. Vérifie la disponibilité auprès du transitaire, organise le retrait et mets à jour le statut si nécessaire.');
-     }else{
-       add('arrival:'+shipment.arrival,'Arrivée à vérifier auprès du transitaire',
-         'La période estimée a commencé.'+range+' Vérifie la disponibilité avant de te déplacer et confirme l’arrivée dans Woosensi.');
+   // Même clé pour tous les passages de la journée, y compris après confirmation de l’arrivée.
+   // Le code de retrait reste dans la fiche et n’est jamais demandé au service de messagerie.
+   if(shipment?.arrival && shipment.arrivalMax && today>=shipment.arrival){
+     if(today<=shipment.arrivalMax){
+       const arrived=stage===5;
+       add('arrival:'+today,arrived?'Retrait à vérifier auprès du transitaire':'Arrivée à vérifier auprès du transitaire',
+         (arrived?'Vérifie les conditions de retrait auprès du transitaire.':'Vérifie la disponibilité de ton colis auprès du transitaire.'+range)+
+         ' Saisis le code de retrait dans Woosensi et confirme « Récupéré » une fois le colis retiré.');
      }
      continue;
    }
+   if(stage===5||!(elapsed>=0))continue;
    const departure=shipment?.departureAt?.slice(0,10);
    if(departure===today&&stage<4&&!p.departedAt){
      add('departure:'+departure,'Jour de départ prévu','Demande au transitaire si le colis a quitté la Chine. Confirme la date réelle dans ton espace.'+range);

@@ -6,14 +6,17 @@ const prompts: Partial<Record<Parcel['status'], string>> = {
   'En livraison en Chine': 'Vérifie que le fournisseur a expédié le colis et indique son numéro de tracking.',
   'À l’entrepôt': 'Vérifie que le colis est bien arrivé à l’entrepôt chinois.',
   'Vers Madagascar': 'Vérifie que le colis a quitté l’entrepôt en direction de Madagascar.',
-  'Arrivé à Madagascar': 'Vérifie que le colis est arrivé à Madagascar.',
-  'Récupéré': 'Confirme que le colis a été récupéré.',
+  'Arrivé à Madagascar': 'Confirme l’arrivée et indique le code de retrait si le transitaire te l’a déjà communiqué.',
+  'Récupéré': 'Vérifie le code fourni par le transitaire et confirme uniquement après le retrait du colis.',
 };
 
 export default function JourneyConfirmation({p, step, settings, onSave, onCancel, due}: {
   p: Parcel; step: JourneyStep; settings: Settings;
   onSave: (p: Parcel) => Promise<void>; onCancel?: () => void; due: boolean;
 }) {
+  const [pickupCode,setPickupCode] = useState(p.pickupCode ?? '');
+  const pickup = step.status === 'Récupéré';
+  const showCode = pickup || step.status === 'Arrivé à Madagascar';
   const [tracking, setTracking] = useState(trackingNumber(p));
   const mode = settings.modes.find(m=>m.id===p.modeId)!;
   const flightDue = due && step.status==='Vers Madagascar' && mode.unit==='kg' && !p.departedAt;
@@ -29,6 +32,11 @@ export default function JourneyConfirmation({p, step, settings, onSave, onCancel
 
   async function confirm() {
     const next = {...p, status:step.status};
+    if (pickup && !pickupCode.trim()) {
+      setError('Renseigne le code de retrait fourni par le transitaire.');
+      return;
+    }
+    if (showCode) next.pickupCode = pickupCode.trim();
     if (requiresTracking) {
       if (!tracking.trim()) {
         setError('Renseigne le numéro de tracking.');
@@ -65,6 +73,9 @@ export default function JourneyConfirmation({p, step, settings, onSave, onCancel
     </Alert>
     {requiresTracking && <TextField required label="Numéro de tracking" value={tracking} onChange={e=>setTracking(e.target.value)} disabled={busy}/>}
     {dateField && <TextField required label="Date et heure réelles (GMT+3)" type="datetime-local" value={date} disabled={busy} onChange={e=>setDate(e.target.value)} slotProps={{inputLabel:{shrink:true},htmlInput:{max:journeyInput()}}}/>}
+    {showCode && <TextField label="Code de retrait" required={pickup} autoComplete="off"
+      value={pickupCode} disabled={busy} onChange={e=>setPickupCode(e.target.value)}
+      helperText={pickup?'Le retrait confirmé arrête les rappels.':'Tu pourras aussi le saisir au moment du retrait.'}/>}
     {error && <Alert severity="error">{error}</Alert>}
     <div className="journey-actions">
       {onCancel && <Button disabled={busy} onClick={onCancel}>Annuler</Button>}

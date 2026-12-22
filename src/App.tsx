@@ -1,3 +1,4 @@
+import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import Chatbot from './Chatbot';
 import {track} from './analytics';
 import {download,salesSummary} from './reports';
@@ -18,6 +19,7 @@ const Admin=lazy(()=>import('./Admin'));
 const path = location.pathname.replace('/index.html', '/').replace(/\/+$/, '') || '/';
 
 export default function App(){
+ const [pdfProgress,setPdfProgress]=useState('');
  const [leaving,setLeaving]=useState(false);
  const [offers,setOffers]=useState(0);
  const [session,setSession]=useState<Session|null>(null);const [authLoading,setAuthLoading]=useState(!!supabase);const [recovery,setRecovery]=useState(false);const demo=path==='/demo';
@@ -102,6 +104,19 @@ export default function App(){
  const visible=journeys.filter(({p,journey})=>(filter==='Tous'||journey.status===filter)&&(purpose==='all'||p.purpose===purpose)&&`${p.name} ${trackingNumber(p)} ${p.orderReference??''} ${p.customer}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
  const paidTools=!demo&&profile&&(profile.role==='admin'||profile.plan!=='free');
  const sales=paidTools&&(profile.role==='admin'||profile.plan==='pro')?salesSummary(visible):null;
+ const canExportPdf=!!profile && !demo && !profile.suspended && (profile.role==='admin'||(profile.plan==='pro'&&Date.parse(profile.expires_at||'')>now));
+ async function exportPdf(){
+   if(!canExportPdf||!visible.length||pdfProgress)return;
+   setPdfProgress('Préparation du PDF…');
+   try{
+     const {downloadPdf}=await import('./parcelPdf');
+     await downloadPdf(visible,settings,now,n=>setPdfProgress('PDF · '+n+' / '+visible.length));
+   }catch(err){
+     setNotice(err instanceof Error && err.message==='Fiche trop longue pour une page A4'?
+       'Une fiche est trop longue pour une page A4. Réduis son contenu avant l’export.':
+       'Création du PDF impossible. Réessaie avec une sélection plus petite.');
+   }finally{setPdfProgress('');}
+ }
  const totals=journeys.map(({c})=>c);
  const total=totals.reduce((s,c)=>s+(c.total??0),0);
  const missing=totals.filter(c=>c.total===null).length;
@@ -132,6 +147,7 @@ export default function App(){
    {sales&&<div><b>Bilan des ventes · {sales.count} vente(s) complète(s)</b>
      <small>Chiffre d’affaires {money(sales.revenue)} · Bénéfice {money(sales.profit)}</small>
      {sales.missing>0&&<small>{sales.missing} vente(s) sans coût ou prix exclue(s)</small>}</div>}
+   {canExportPdf&&<Button variant="contained" startIcon={<PictureAsPdfOutlined/>} disabled={loading||!visible.length||!!pdfProgress} onClick={exportPdf}>{pdfProgress||'Exporter en PDF ('+visible.length+')'}</Button>}
    <Button variant="outlined" disabled={!visible.length} onClick={()=>download(visible)}>Exporter la sélection CSV ({visible.length})</Button>
  </section>}
  {loading?<div className="loading-screen compact"><CircularProgress/><p>Chargement des colis…</p></div>:visible.length===0?<div className="glass empty-state"><Inventory2Outlined/><h2>{parcels.length?'Aucun colis ne correspond':'Ton prochain projet commence ici.'}</h2><p>{parcels.length?'Essaie un autre nom ou modifie les filtres.':'Ajoute ton premier colis pour calculer son coût et suivre son trajet.'}</p><Button variant="contained" onClick={()=>parcels.length?(setFilter('Tous'),setPurpose('all'),setQuery('')):openNew()}>{parcels.length?'Réinitialiser les filtres':'Créer mon premier colis'}</Button></div>:<div className="parcel-grid">{visible.map(({p,c,journey})=>{return <button className="glass parcel-card" key={p.id} onClick={()=>setSelected(p.id)}><div className="card-top"><div className={`transport-icon ${c.mode.unit==='kg'?'air':''}`}><StatusIcon status={journey.status} mode={c.mode}/></div><StatusBadge status={journey.status} mode={c.mode} withIcon={false}/></div><span className="parcel-purpose">{p.purpose==='stock'?'MON STOCK':'COMMANDE CLIENT'}{p.sold?' · VENDU':''}</span><h3>{p.name}</h3><p className="parcel-description">{p.details||p.supplier||'Ajoute des détails à ce colis'}</p><div className="card-tracking">{trackingNumber(p)||p.orderReference||'Référence à renseigner'}</div><JourneyTrack compact status={journey.status} confirmedStatus={p.status} mode={c.mode}/>{journey.pending&&<span className="card-pending"><NotificationsActiveOutlined/>{journey.arrivalDue?'Arrivée à vérifier':'Étape à confirmer'}</span>}<div className="card-cost"><span>Total dépensé{p.status==='À acheter'?<small> (coût prévisionnel)</small>:null}</span><strong>{money(c.total)}</strong></div><div className="card-footer"><span>{c.mode.name.split(' ·')[0]}<small>{p.measure===null?'Mesure à compléter':`${p.measure} ${c.mode.unit}`}</small></span><span>{p.receivedAt?'Arrivée réelle':c.arrival?'Arrivée estimée à partir du':'Délai après départ'}<small className={p.receivedAt||c.arrival?'date-highlight':''}>{p.receivedAt?dateLabel(p.receivedAt):c.arrival?arrivalRange(c.journey):transitLabel(c.mode)}</small></span></div></button>})}<button className="add-card" onClick={()=>openNew()}><span><AddRounded/></span><strong>Un nouveau colis ?</strong><small>Prépare la suite de ton activité</small></button></div>}</section><footer className="page-footer">Woosensi · Un peu d’ordre, beaucoup de possibilités.<span>Estimations indicatives en ariary</span></footer></main>

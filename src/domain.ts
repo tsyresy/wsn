@@ -24,7 +24,7 @@ export type Settings = { emailNotifications?: boolean; exchangeRate: number; pro
 export const DEFAULT_SETTINGS: Settings = {exchangeRate: 750, profitPercent: 50, bufferPercent: 0.2, modes: DEFAULT_MODES.map(m => ({...m}))};
 export const STATUSES = ['À acheter', 'Payé', 'En livraison en Chine', 'À l’entrepôt', 'Vers Madagascar', 'Arrivé à Madagascar', 'Récupéré'] as const;
 export type Parcel = {
-  id: string; name: string; details: string; supplier: string; orderReference?: string; tracking: string; internationalTracking: string;
+  id: string; name: string; details: string; supplier: string; orderReference?: string; pickupCode?: string; tracking: string; internationalTracking: string;
   status: typeof STATUSES[number]; purpose: 'stock' | 'client'; customer: string; priceRmb: number;
   exchangeRate: number; chinaFees: number; otherFees: number; modeId: string; measure: number | null;
   paidAt: string; warehouseAt: string; departedAt: string; receivedAt: string;

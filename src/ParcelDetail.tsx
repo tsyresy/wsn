@@ -1,6 +1,7 @@
+import {parcelFacts} from './parcelFacts';
 import { useState } from 'react';
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { departureRule, arrivalRange, calculate, averageDays, transitLabel, dateLabel, journeyDateLabel, journeyInput, money, STATUSES, trackingNumber, type Parcel, type Settings } from './domain';
+import { departureRule, arrivalRange, calculate, averageDays, transitLabel, dateLabel, journeyInput, money, STATUSES, trackingNumber, type Parcel, type Settings } from './domain';
 import StatusBadge from './StatusBadge';
 import JourneyTrack from './JourneyTrack';
 import JourneyConfirmation from './JourneyConfirmation';
@@ -77,17 +78,12 @@ export default function ParcelDetail({p, settings, now, onClose, onEdit, onDelet
       </div>
       <p className="subtext">Les statuts prévisionnels sont calculés en GMT+3. Vérifie chaque étape avant de la confirmer.</p>
       <dl className="detail-list">
-        <div><dt>Achat fournisseur</dt><dd>{p.priceRmb} RMB · {money(c.purchase)}</dd></div>
-        <div><dt>Taux enregistré</dt><dd>{p.exchangeRate} Ar / RMB</dd></div>
-        <div className="transport-cost"><dt>Transport + surplus</dt><dd>{c.transport===null ? money(null) : money(c.transport+(c.buffer??0))}</dd></div>
-        <div><dt>Livraison Chine + autres frais</dt><dd>{money(p.chinaFees+p.otherFees)}</dd></div>
-        <div><dt>Prix de revente choisi</dt><dd>{money(p.salePrice)}</dd></div>
-        <div><dt>Bénéfice {p.sold ? 'réalisé sur coût estimé' : 'possible'}</dt><dd>{money(c.profit)}</dd></div>
-        <div><dt>Paiement fournisseur</dt><dd>{journeyDateLabel(p.paidAt)}</dd></div>
-        <div><dt>Arrivée à l’entrepôt confirmée</dt><dd>{journeyDateLabel(p.warehouseAt)}</dd></div>
-        {journey.departureAt && <div><dt>Départ vers Madagascar {p.departedAt?'confirmé':'estimé'}</dt><dd>{p.departedAt ? journeyDateLabel(p.departedAt) : c.mode.unit==='m³' ? journeyDateLabel(journey.departureAt) : dateLabel(journey.departureAt)}</dd></div>}
-        {c.arrival && <div><dt>Arrivée estimée à partir du</dt><dd><strong>{arrivalRange(c.journey)}</strong></dd></div>}
-        {p.receivedAt && <div><dt>Arrivée réelle</dt><dd>{journeyDateLabel(p.receivedAt)}</dd></div>}
+        {parcelFacts(p,c).map(([label,value])=>
+          <div key={label} className={label==='Transport + surplus'?'transport-cost':undefined}>
+            <dt>{label}</dt><dd>{label==='Arrivée estimée à partir du'?<strong>{value}</strong>:value}</dd>
+          </div>)}
+        {confirmedIndex>=5&&<div className="transport-cost"><dt>Code de retrait</dt>
+          <dd style={{overflowWrap:'anywhere'}}>{p.pickupCode||'Non renseigné'}</dd></div>}
       </dl>
       {error && <Alert severity="error">{error}</Alert>}
       {confirmDelete && <Alert severity="warning">Supprimer définitivement « {p.name} » ? Cette action effacera ce colis.</Alert>}
