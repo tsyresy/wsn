@@ -38,7 +38,7 @@ async function payment(action:string,token:string,body:object={}){
     Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Service Orange Money indisponible.');
   const data=await res.json();
-  if(!res.ok)throw Error(data.error||'Vérification impossible.');
+  if(!res.ok)throw Object.assign(Error(data.error||'Vérification impossible.'),{retryAfter:Number(data.retryAfter)||0});
   return data;
 }
 type Checkout={id:string;url:string;sandbox:boolean;amount:number;returnOrigin:string;name:string};
@@ -58,11 +58,25 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
   const frame=useRef<HTMLIFrameElement>(null);
   const [cancelled,setCancelled]=useState(params.has('cancel'));
   const [busy,setBusy]=useState(false);
+  const [waitUntil,setWaitUntil]=useState(0);
+  const [remaining,setRemaining]=useState(0);
+  useEffect(()=>{
+    if(!waitUntil)return;
+    const tick=()=>{
+      const left=Math.max(0,Math.ceil((waitUntil-Date.now())/1000));
+      setRemaining(left);
+      if(!left){setWaitUntil(0);setIssue('')}
+    };
+    tick();
+    const timer=window.setInterval(tick,1000);
+    return ()=>clearInterval(timer);
+  },[waitUntil]);
   const [message,setMessage]=useState('');
   const [issue,setIssue]=useState('');
   const key='woosensi-order-'+p.id;
   const [order,setOrder]=useState(params.get('order')||localStorage.getItem(key));
   const [retry,setRetry]=useState(0);
+  const lastCheckedOrder=useRef<string|null>(null);
   useEffect(()=>{
     if(!open)return;
     setIssue('');
@@ -88,6 +102,7 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
     if(!order)return;
     let active=true, timer:number, attempts=0;
     async function check(){
+      let delay=showFrame?10000:6000;
       try{
         const data=await payment('status',token,{id:order});
         if(!active)return;
@@ -100,10 +115,16 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
           history.replaceState(null,'',location.pathname);
           return;
         }
-      }catch(e){if(active)setMessage((e as Error).message)}
-      if(active&&!cancelled&&++attempts<(showFrame?30:5))timer=window.setTimeout(check,showFrame?10000:6000);
+      }catch(e){
+        if(active)setMessage((e as Error).message);
+        delay=Math.max(delay,((e as {retryAfter?:number}).retryAfter||0)*1000);
+      }
+      if(active&&!cancelled&&++attempts<(showFrame?30:5))timer=window.setTimeout(check,delay);
     }
-    void check();
+    const firstCheck=lastCheckedOrder.current!==order;
+    lastCheckedOrder.current=order;
+    if(showFrame&&firstCheck)timer=window.setTimeout(check,10000);
+    else void check();
     return ()=>{active=false;clearTimeout(timer)};
   },[order,retry,token,showFrame,cancelled]);
   async function buy(plan:string){
@@ -115,7 +136,11 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
       setCheckout({...result,name:plans.find(a=>a.id===plan)?.name});
       setOrder(result.id);setCancelled(false);setBusy(false);setOpen(false);
       setMessage('En attente de confirmation Orange Money.');setShowFrame(true);
-    }catch(e){setIssue((e as Error).message);setBusy(false)}
+    }catch(e){
+      const seconds=(e as {retryAfter?:number}).retryAfter;
+      if(seconds)setWaitUntil(Date.now()+seconds*1000);
+      setIssue((e as Error).message);setBusy(false);
+    }
   }
   return <>
     <section className="glass sub-bar">
@@ -157,7 +182,7 @@ export function SubscriptionBar({p,token,reload,offers}:{offers:number;p:Profile
         {plans.filter(a=>a.price&&!(p.plan==='pro'&&a.id==='standard')).map(a=>
           <div key={a.id} className="sub-option">
             <div><strong>{a.name} · {a.price.toLocaleString('fr-FR')} MGA</strong><small>{a.limit} colis · {a.simulations} simulations</small>{a.id==='pro'&&<small>Chatbot Pro · Agent IA pour estimer tes colis en photo</small>}</div>
-            <Button disabled={busy||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}</Button>
+            <Button disabled={busy||remaining>0||sandbox===undefined} onClick={()=>buy(a.id)} variant="contained">{remaining>0?'Réessayer dans '+remaining+' s':sandbox===undefined?'Chargement…':(sandbox?'Tester':a.id===p.plan?'Renouveler':'Payer')+' '+a.name}</Button>
           </div>)}
         <small>Un renouvellement de la même formule ajoute 30 jours à sa date de fin. Les quotas restent sur des cycles de 30 jours.</small>
       </DialogContent>

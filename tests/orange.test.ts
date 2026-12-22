@@ -47,3 +47,37 @@ test('WebPay cible directement le domaine www pour les retours et la notificatio
   assert.equal(config({...production,OM_BASE_URL:'https://test.example/'}).origin,'https://test.example');
   assert.throws(()=>config({...production,OM_BASE_URL:'http://test.example/'}));
 });
+
+test('WebPay réutilise le jeton et la même commande après une limitation courte',async t=>{
+  let tokens=0;
+  const bodies:string[]=[];
+  t.mock.method(globalThis,'fetch',async(url:string,init:RequestInit)=>{
+    if(url.includes('oauth')){
+      tokens++;
+      return Response.json({access_token:'mock',expires_in:3600});
+    }
+    assert.equal(new Headers(init.headers).get('Authorization'),'Bearer mock');
+    if(url.endsWith('transactionstatus'))return Response.json({status:'PENDING'});
+    bodies.push(String(init.body));
+    if(bodies.length===1)return new Response(null,{status:429,headers:{'Retry-After':'1'}});
+    return Response.json({payment_url:'https://mpayment.orange-money.com/pay',pay_token:'p',notif_token:'n'});
+  });
+  const c=config({...env,OM_DEV_CLIENT_ID:'retry'});
+  const order=newOrder('user','standard',true);
+  const payment=await checkout(c,order);
+  assert.equal(bodies.length,2);
+  assert.equal(bodies[0],bodies[1]);
+  await verify(c,{...order,pay_token:payment.pay_token});
+  assert.equal(tokens,1);
+});
+
+test('WebPay ne relance pas une commande si la réponse est incertaine',async t=>{
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async(url:string)=>{
+    if(url.includes('oauth'))return Response.json({access_token:'mock'});
+    calls++;
+    throw new Error('timeout');
+  });
+  await assert.rejects(checkout(config(env),newOrder('user','standard',true)),/timeout/);
+  assert.equal(calls,1);
+});

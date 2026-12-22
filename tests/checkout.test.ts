@@ -78,3 +78,26 @@ test('Compte Free de test : configuration, transaction WebPay et validation de l
   assert.deepEqual((await call('status',{id:order.id},env)).data,{status:'paid',sandbox:true});
   assert.equal(applied,true);
 });
+
+test('Un délai Orange long est transmis au client sans autre appel ni création en double',async t=>{
+  let orders=0,tokens=0;
+  t.mock.method(globalThis,'fetch',async(path:string,init:RequestInit)=>{
+    const url=new URL(String(path));
+    if(url.pathname==='/auth/v1/user')return Response.json({id:'user-1'});
+    if(url.pathname.endsWith('my_subscription'))return Response.json({id:'user-1',role:'user',plan:'free'});
+    if(url.pathname.endsWith('om_orders')){
+      if(init.method==='POST')orders++;
+      return Response.json([]);
+    }
+    if(url.pathname.includes('oauth')){
+      tokens++;
+      return new Response(null,{status:429,headers:{'Retry-After':'45'}});
+    }
+    throw Error('Appel inattendu');
+  });
+  const result=await call('create',{plan:'standard',sandbox:true},env);
+  assert.equal(result.status,429);
+  assert.equal(result.data.retryAfter,45);
+  assert.equal(orders,1);
+  assert.equal(tokens,1);
+});

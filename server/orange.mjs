@@ -30,19 +30,53 @@ export function config(env) {
 async function post(url,authorization,body,type='application/json'){
   const res=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),
     headers:{Authorization:authorization,'Content-Type':type,Accept:'application/json'},body});
+  if(res.status===429){
+    const header=res.headers.get('retry-after')?.trim();
+    const seconds=header && /^\d+$/.test(header)?Number(header):(Date.parse(header)-Date.now())/1000;
+    const retryAfter=Number.isFinite(seconds)?Math.max(1,Math.ceil(seconds)):null;
+    throw Object.assign(Error('Orange HTTP 429'),{retryAfter,service:url.includes('/oauth/')?'oauth':'webpay'});
+  }
   if(!res.ok)throw Error('Orange HTTP '+res.status);
   return res.json();
 }
 
+// Cache privé par instance serveur. Les appels simultanés partagent la même demande.
+let cached;
 export async function accessToken(c){
+  if(cached?.id===c.id && cached.secret===c.secret && cached.endpoint===c.endpoint &&
+    (cached.pending || cached.until>Date.now()))return cached.pending || cached.token;
+  const entry={id:c.id,secret:c.secret,endpoint:c.endpoint};
+  cached=entry;
   const credentials=Buffer.from(c.id+':'+c.secret).toString('base64');
-  const data=await post('https://api.orange.com/oauth/v3/token','Basic '+credentials,
+  const start=Date.now();
+  const response=post('https://api.orange.com/oauth/v3/token','Basic '+credentials,
     'grant_type=client_credentials','application/x-www-form-urlencoded');
-  if(!data.access_token)throw Error('OAuth');
-  return data.access_token;
+  // Ne jamais exposer la réponse OAuth complète aux appelants concurrents.
+  entry.pending=response.then(data=>{
+    if(!data.access_token)throw Error('OAuth');
+    entry.until=start+Math.max(0,Number(data.expires_in||0)-60)*1000;
+    entry.token=data.access_token;
+    return entry.token;
+  }).finally(()=>{entry.pending=null});
+  return entry.pending;
 }
 async function request(c,path,data){
-  return post(c.endpoint+path,'Bearer '+await accessToken(c),JSON.stringify(data));
+  const body=JSON.stringify(data);
+  for(let attempt=0;;attempt++){
+    let token;
+    try{
+      token=await accessToken(c);
+      return await post(c.endpoint+path,'Bearer '+token,body);
+    }catch(error){
+      if(error.message==='Orange HTTP 401' && cached?.token===token)cached=undefined;
+      // Un seul nouvel essai après refus explicite, jamais après une réponse incertaine.
+      if(attempt===0 && error.message==='Orange HTTP 429' && (error.retryAfter??2)<=3){
+        await new Promise(resolve=>setTimeout(resolve,(error.retryAfter??2)*1000));
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 export function newOrder(user,plan,sandbox){
   if(!Object.hasOwn(prices,plan))throw Error('plan');

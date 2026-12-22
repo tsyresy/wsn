@@ -104,6 +104,13 @@ export async function handlePayment(req,res,env){
     const reason=error instanceof Error?error.message:'';
     // Aucun corps de requête, jeton, URL privée ni réponse brute dans les journaux.
     const code=/^(config:[A-Z_, ]+|database:[A-Z0-9_]+|Orange HTTP [0-9]{3})$/.test(reason)?reason:'unavailable';
+    if(code==='Orange HTTP 429'){
+      const retryAfter=error.retryAfter??60;
+      console.error('[WebPay]',action,stage,code,error.service,retryAfter);
+      res.setHeader('Retry-After',String(retryAfter));
+      if(stage==='webpayment')return send(429,{retryAfter,error:'Orange Money limite temporairement les demandes de paiement.'});
+      return send(503,{retryAfter,error:'Confirmation Orange Money en attente. La vérification reprendra après le délai indiqué par Orange.'});
+    }
     console.error('[WebPay]',action,stage,code);
     if(stage==='request')return fail(400,'Requête invalide.');
     if(code.startsWith('config:'))return fail(503,'Configuration serveur à vérifier ('+code.slice(7)+').');
