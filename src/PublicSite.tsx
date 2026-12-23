@@ -73,7 +73,7 @@ function Forwarders(){
       <h2>Le transitaire, <em>c’est toi qui le choisis.</em></h2>
       <p>Woosensi est <strong>100 % compatible avec Manahoana Importation et Importation Express</strong> pour le suivi manuel et l’estimation des frais.</p>
       <p><strong>Tu passes par un autre transitaire ?</strong> Dans tes paramètres, adapte les tarifs au kilo ou au m³ et les délais de chaque mode de transport à ses conditions.</p>
-      <p>Tu confirmes les étapes à partir de ses messages. Le suivi ne se synchronise pas automatiquement.</p>
+      <p>Woosensi ne transporte pas tes colis. Tu confirmes les étapes à partir des messages du transitaire, sans synchronisation automatique.</p>
       <a className="ws-link" href="/demo">Explorer le suivi en démo <Arrow/></a>
     </div>
     <div className="ws-panel ws-journey">
@@ -96,7 +96,10 @@ function ResaleExample(){
       <h2>Revendre au double, <em>est-ce rentable ?</em></h2>
       <p>Tu achètes un sac à 100 RMB, soit 75 000 Ar. Tu le revends 150 000 Ar. Une fois le fret aérien et le surplus déduits, tu perds <strong>2 154 Ar</strong>.</p>
       <p>Woosensi additionne tes dépenses et te propose un prix de revente selon le bénéfice que tu vises.</p>
-      <a className="ws-link" href="#estimer">Estimer mon transport <Arrow/></a>
+      <div className="ws-reference-links">
+        <a href="/guides/rentabilite-colis">Comparer 800 g et 1 kg →</a>
+        <a href="#estimer">Estimer mon transport →</a>
+      </div>
     </div>
     <figure className="ws-panel ws-receipt">
       <figcaption>Exemple de calcul · Sac de 1 kg</figcaption>
@@ -169,7 +172,7 @@ function About({signedIn}:{signedIn:boolean}){
         <span className="ws-label">À propos de Woosensi</span>
         <h1>De la Chine à Madagascar, <em>à ton compte.</em></h1>
         <p>Tu as repéré un sac chez un fournisseur en Chine. À quel prix le vendre à Madagascar pour que l’achat en vaille la peine ? Et quelle date annoncer à ta cliente ?</p>
-        <p>Woosensi t’aide à répondre à ces deux questions avec tes propres chiffres, dès ta première commande.</p>
+        <p>Woosensi est une application web de Waviloid Studio, à Antananarivo, Madagascar. Elle réunit tes achats en Chine, les frais de transport et le suivi de tes colis pour calculer un prix de revente en ariary.</p>
         <div className="ws-actions">
           <a className="ws-btn" href="#debuter">Je me lance <Arrow/></a>
           <a className="ws-link" href="#gerer">J’importe déjà <Arrow/></a>
@@ -296,7 +299,7 @@ export default function PublicSite({signedIn,route}:{signedIn:boolean;route:stri
       </>:<Resources route={route} signedIn={signedIn}/>}</main>
       <footer lang="fr"><Brand/><span>Créée par Waviloid Studio · Développée par Mahay Tsy Resy</span><a href="/a-propos">À propos</a><a href="/tarifs">Tarifs</a><a href="/contact">Contact</a>
         <ContactDetails/>
-        <div className="ws-footer-links"><a href="/guides">Conseils et guides</a><a href="/faq">FAQ</a>
+        <div className="ws-footer-links"><a href="/guides">Conseils et guides</a><a href="/#avis">Avis clients</a><a href="/faq">FAQ</a>
           <a href="/conditions">Conditions d’utilisation</a><a href="/confidentialite">Confidentialité</a>
           {networks.map(([name,url])=><a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
           <Audience/>

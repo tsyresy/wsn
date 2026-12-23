@@ -1,4 +1,23 @@
-type Action='freight_used'|'cbm_used'|'currency_used'|'demo_start'|'sign_up'|'first_parcel'|'subscription_paid';
+import {pages} from './seo/pages';
+
+type Referral='referral_chatgpt'|'referral_gemini'|'referral_perplexity';
+const referrals=new Map<string,Referral>([
+ ['https://chatgpt.com','referral_chatgpt'],
+ ['https://chat.openai.com','referral_chatgpt'],
+ ['https://gemini.google.com','referral_gemini'],
+ ['https://www.perplexity.ai','referral_perplexity'],
+ ['https://perplexity.ai','referral_perplexity'],
+] as const);
+
+export function referralEvent(path:string,referrer:string){
+ if(!Object.hasOwn(pages,path)||!referrer)return;
+ try{
+   const {origin,protocol}=new URL(referrer);
+   if(protocol==='https:')return referrals.get(origin);
+ }catch{return;}
+}
+
+type Action=Referral|'freight_used'|'cbm_used'|'currency_used'|'demo_start'|'sign_up'|'first_parcel'|'subscription_paid';
 const sent=new Set<Action>();
 export function track(event:Action){
  startMeasurement();
@@ -27,4 +46,6 @@ export function startMeasurement(){
  queue.push({'gtm.start':Date.now(),event:'gtm.js'});
  document.head.append(script);
  started=true;
+ const referral=referralEvent(location.pathname,document.referrer);
+ if(referral)track(referral);
 }

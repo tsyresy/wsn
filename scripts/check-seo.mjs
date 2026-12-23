@@ -54,10 +54,26 @@ for(const url of urls){
  links.set(route,outgoing);
 }
 const provider=structuredData('/').find(s=>s['@type']==='WebApplication').provider;
-const contact=structuredData('/contact').find(s=>s['@type']==='WebPage').about;
+const contact=structuredData('/contact').find(s=>s['@type']==='ContactPage').about;
 assert.equal(new URL(provider['@id'],origin).href,contact['@id']);
-for(const key of ['email','telephone','address','sameAs'])assert.deepEqual(provider[key],contact[key]);
+for(const key of ['email','telephone','address','sameAs','contactPoint'])assert.deepEqual(provider[key],contact[key]);
 assert.equal(provider.contactPoint.url,'https://wa.me/'+contact.telephone.slice(1));
+const app=structuredData('/').find(s=>s['@type']==='WebApplication');
+const faq=structuredData('/faq').find(s=>s['@type']==='FAQPage');
+const pricing=structuredData('/tarifs').find(s=>s['@type']==='WebPage').mainEntity;
+assert.equal(pricing['@id'],app['@id']);
+assert.equal(faq.about['@id'],app['@id']);
+assert.equal(faq.mainEntity.length,htmlFor('/faq').match(/<summary>/g)?.length);
+for(const question of faq.mainEntity){
+ const visible=htmlFor('/faq').split('<main>')[1].split('</main>')[0].replaceAll('&#x27;',"'");
+ assert.ok(visible.includes('<summary>'+question.name+'</summary>'));
+ assert.ok(visible.includes('<p>'+question.acceptedAnswer.text+'</p>'));
+}
+for(const offer of pricing.offers){
+ assert.equal(offer.priceCurrency,'MGA');
+ assert.ok(htmlFor('/tarifs').split('<main>')[1].replaceAll('<!-- -->','').includes(new Intl.NumberFormat('fr-FR').format(offer.price)+' MGA'));
+}
+assert.ok(!htmlFor('/').includes('aggregateRating'));
 const seen=new Set(['/']);
 for(const route of seen)for(const next of links.get(route))seen.add(next);
 assert.deepEqual(seen,routes);

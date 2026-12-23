@@ -1,3 +1,4 @@
+import {faq} from './faq';
 import {useState} from 'react';
 import {guides} from './guides';
 import {pages} from './pages';
@@ -10,17 +11,6 @@ const tools=[
  ['/calcul-cbm','Calculer le volume CBM','Passe des centimètres aux mètres cubes pour tes cartons.',2],
  ['/convertisseur-rmb-ariary','Convertir les RMB','Retrouve le coût en ariary au taux de ton intermédiaire.',3],
 ] as const;
-const faq=[
- ['Woosensi transporte-t-il mes colis ?','Woosensi est un outil de gestion de Waviloid Studio. Tu choisis ton fournisseur et ton transitaire. Les achats, le dédouanement et la livraison se font auprès de ces prestataires.'],
- ['Comment suivre un colis Manahoana Importation ou Importation Express ?','Conserve la référence de commande et le numéro de suivi. Consulte ton transitaire, puis confirme les étapes dans Woosensi. Il n’y a pas de synchronisation automatique. Tu peux adapter les tarifs et les délais à un autre transitaire.'],
- ['Quand mon colis arrivera-t-il à Madagascar ?','La période prévue dépend du départ estimé ou confirmé en Chine et du mode choisi. Une alerte dans le tableau de bord t’invite à vérifier le statut. Seul ton transitaire peut confirmer la disponibilité au retrait.'],
- ['Pourquoi le simulateur et la facture peuvent-ils différer ?','Le simulateur public calcule le fret seul. Vérifie le poids ou le volume final, les frais locaux et les conditions de facturation. Dans ton espace, tu peux régler le surplus et ajouter les autres frais.'],
- ['Le taux du yuan est-il actualisé en direct ?','Non. Saisis le taux demandé par ton intermédiaire. Dans ton compte, un changement de taux global ne modifie pas le taux mémorisé sur les anciens colis.'],
- ['Quand un crédit est-il utilisé ?','Les calculateurs publics sont gratuits. Dans ton compte, afficher une simulation complète consomme un crédit de simulation, même sans sauvegarde. Confirmer le suivi utilise un crédit colis. Une suppression ne rend pas le crédit.'],
- ['Quels rappels puis-je recevoir par e-mail ?','Standard couvre le renouvellement à 7 jours, le contrôle fournisseur après 48 h, le départ, l’arrivée et le retrait. Pro ajoute chaque statut confirmé, les contrôles à 24 h et 60 h, des relances et une dernière alerte la veille de l’échéance. Désactive les e-mails dans Mes paramètres pour conserver seulement les alertes à l’écran.'],
- ['Pourquoi ma démo est-elle déjà utilisée ?','Un essai est partagé par adresse IP publique et par jour. Si plusieurs appareils utilisent le même réseau, un autre appareil a pu démarrer la démo. Le quota revient à minuit à Madagascar.'],
- ['Que se passe-t-il à la fin d’un abonnement ?','Sans renouvellement, ton compte revient à la formule Free. Tu conserves l’accès à tes colis. Les limites de la formule gratuite s’appliquent aux nouvelles opérations.'],
-];
 const privacy=[
  ['Qui propose Woosensi ?','Woosensi est un outil de Waviloid Studio, à Antananarivo, Madagascar. Pour toute question sur tes données, utilise le lien de contact ci-dessous.'],
  ['Compte et commandes','L’adresse e-mail sert à gérer la connexion. Les paramètres, références, dates, montants et éventuels repères clients servent à afficher tes commandes et calculer les estimations. Préfère un identifiant court aux coordonnées complètes d’un client.'],
@@ -28,7 +18,7 @@ const privacy=[
  ['Chatbot Pro','Pour estimer un colis, Woosensi envoie à DeepSeek la photo et le lien facultatif que tu soumets. Woosensi ne les enregistre pas en base. Retire les données personnelles de tes captures et utilise uniquement des liens publics.'],
  ['Notifications par e-mail','Pour les comptes Standard, Pro et administrateurs, les rappels de suivi et d’échéance passent par le service SMTP de Google. Ils peuvent contenir le nom du colis, un statut et les dates de suivi. Évite les données sensibles dans le nom de tes colis. Tu peux couper ces envois dans tes paramètres. Les changements en attente sont nettoyés après deux jours et les traces de dédoublonnage après 90 jours, lors du traitement suivant.'],
  ['Paiements et démo','Orange Money traite le paiement lorsqu’il est disponible. Des références de transaction, le montant et le statut sont utilisés pour vérifier le règlement et appliquer la formule. Ne communique jamais ton code secret. Pour limiter les essais, la démo utilise une empreinte quotidienne de l’adresse IP publique. Les anciennes empreintes sont nettoyées lors des demandes suivantes.'],
- ['Mesure d’audience','Le stockage du navigateur conserve notamment la session et le choix de mesure d’audience. Si tu acceptes, Google Tag Manager peut charger des balises de mesure Google pour compter les visites et les actions, comme le démarrage de la démo. Les événements Woosensi ne contiennent ni nom, ni adresse e-mail, ni contenu de colis. Tu peux retirer ton accord gratuitement au bas de la page.'],
+ ['Mesure d’audience','Le stockage du navigateur conserve notamment la session et le choix de mesure d’audience. Si tu acceptes, Google Tag Manager peut charger des balises de mesure Google pour compter les visites et les actions, comme le démarrage de la démo. Si le navigateur indique une visite depuis ChatGPT, Gemini ou Perplexity, Woosensi peut aussi compter cette provenance avec ton accord. Les événements Woosensi ne contiennent ni nom, ni adresse e-mail, ni contenu de colis. Tu peux retirer ton accord gratuitement au bas de la page.'],
  ['Soutien sans mesure d’audience','Un versement unique de 5 000 Ar par Orange Money soutient le projet sans abonnement. Ce navigateur conserve la référence en attente puis le refus après confirmation. Effacer ses données efface ce choix. Quitter le paiement ne vaut jamais acceptation. Pour limiter les demandes, une empreinte quotidienne de l’adresse IP est supprimée après 24 h lors des demandes suivantes.'],
  ['Gestion de tes données','Tu peux corriger tes paramètres, modifier tes fiches et supprimer un colis depuis ton espace. Pour demander l’accès, la correction ou la suppression de ton compte, contacte Waviloid Studio depuis ton adresse de connexion. Certaines traces de paiement peuvent devoir être conservées pour répondre aux obligations applicables.'],
 ];
@@ -94,6 +84,11 @@ export default function Resources({route,signedIn}:{route:string;signedIn:boolea
      {article&&<p className="ws-lead">{article.intro}</p>}
      {route==='/faq'?faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>):
       (article?.sections||(route==='/conditions'?terms:privacy)).map(([heading,copy])=><section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+     {route==='/faq'&&<div className="ws-reference-links">
+       <a href="/tarifs">Comparer les formules</a><a href="/guides/rentabilite-colis">Vérifier le calcul du bénéfice</a>
+       <a href="/#avis">Lire les avis</a><a href="/contact">Contacter Woosensi</a>
+     </div>}
+     {route==='/guides/rentabilite-colis'&&<ToolLinks/>}
      {article&&<a className="ws-link" href={article.next}>{pages[article.next][0].split(' | ')[0]} →</a>}
     </div>
     {route==='/guides/commandes-clients'&&<figure><img loading="lazy" src="/apercu-colis.png" width="1116" height="963" alt="Cartes de suivi Woosensi pour le stock et les commandes clients"/><figcaption>Tableau de bord Woosensi · données fictives</figcaption></figure>}

@@ -1,6 +1,15 @@
 // Les exemples chiffrés sont pédagogiques, indépendants des barèmes du compte.
 export type Guide={title:string;intro:string;sections:[string,string][];next:string;lang?:'mg'};
 export const guides:Record<string,Guide>={
+ '/guides/rentabilite-colis':{
+  title:'Un sac acheté 100 RMB est-il rentable à 150 000 Ar ?',
+  intro:'À 750 Ar le yuan, avec 1 kg de fret à 77 000 Ar et un surplus de 0,2 % sur le fret, ce sac coûte 152 154 Ar rendu à Madagascar. Le revendre 150 000 Ar entraîne une perte de 2 154 Ar.',
+  sections:[
+   ['Pourquoi le double du prix d’achat ne suffit-il pas ?', 'Dans cet exemple fictif, l’achat vaut 100 × 750 = 75 000 Ar. Le transport coûte 77 000 Ar et le surplus ajoute 154 Ar. Le calcul suppose que la livraison en Chine est offerte et qu’aucun autre frais ne s’ajoute. Remplace ces hypothèses par ton devis, y compris les éventuels frais de retrait.'],
+   ['Quel poids vérifier avant de payer ?', 'Demande le poids du sac emballé. Si le transitaire facture exactement 800 g au même tarif, le fret passe à 61 600 Ar et le surplus à 123,20 Ar. Le coût total tombe à 136 723,20 Ar. La même vente à 150 000 Ar laisse alors 13 276,80 Ar. Vérifie les minimums de facturation avec ton transitaire.'],
+   ['Quel prix viser pour gagner 50 % du coût ?', 'Pour le sac de 1 kg, Woosensi multiplie 152 154 Ar par 1,5. Le prix suggéré est de 228 231 Ar, pour un bénéfice de 76 077 Ar. Ce bénéfice représente la moitié du coût et un tiers du prix de vente.'],
+   ['Que saisir dans Woosensi ?', 'Dans le simulateur de ton compte, saisis 100 RMB et 1 kg en mode Air. Vérifie le taux de change, le tarif et le surplus dans tes paramètres. Ajoute les frais de ton devis et compare le prix suggéré aux prix de vente observés à Madagascar. Le simulateur public de fret calcule uniquement le transport.'],
+  ],next:'/guides/prix-de-revient'},
  '/guide-importation-chine-madagascar':{
   title:'Comment importer de Chine à Madagascar pour la première fois ?',
   intro:'Pars d’un produit que tu sais déjà à qui vendre. Pour une première commande, un petit lot permet de vérifier la qualité et les frais avant de mobiliser tout ton budget.',

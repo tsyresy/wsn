@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-import {email,telephone,networks,city} from './src/contact';
+import {pageDetails} from './src/seo/structured';
 import {pages} from './src/seo/pages';
 import {guides} from './src/seo/guides';
 import {buildSync} from 'esbuild';
@@ -82,6 +82,8 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
       const tags: HtmlTagDescriptor[] = [];
       const imageUrl = siteUrl ? new URL('woosensi-social.jpg', siteUrl).href : '/woosensi-social.jpg';
       html = html
+        .replace('"@id": "#woosensi"', '"@id": "'+siteUrl+'#woosensi"')
+        .replace('"@id": "#woosensi-contact"', '"@id": "'+siteUrl+'#woosensi-contact"')
         .replace('<meta property="og:image" content="/woosensi-social.jpg">', `<meta property="og:image" content="${imageUrl}">`)
         .replace('<meta name="twitter:image" content="/woosensi-social.jpg">', `<meta name="twitter:image" content="${imageUrl}">`);
 
@@ -103,11 +105,11 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
             injectTo:'head',
             children: JSON.stringify({
               '@context':'https://schema.org',
-              '@type':'WebSite',
+              '@type':'WebSite','@id':siteUrl+'#website',
               name:'Woosensi',
               url:siteUrl,
               inLanguage:'fr-MG',
-              publisher:{'@type':'Organization',name:'Waviloid Studio'},
+              publisher:{'@type':'Organization','@id':siteUrl+'#studio',name:'Waviloid Studio'},
             }),
           },
         );
@@ -135,12 +137,7 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
         const data={
           '@context':'https://schema.org','@type':guide?'Article':'WebPage',
           url:canonical,inLanguage:lang,name:title,description,
-          ...(route==='/'?{about:{'@id':'#woosensi-contact'}}:route==='/contact'?{about:{
-            '@id':siteUrl+'#woosensi-contact',
-            '@type':'Organization',name:'Woosensi',url:siteUrl,email,telephone,
-            address:{'@type':'PostalAddress',addressLocality:city,addressCountry:'MG'},
-            sameAs:networks.map(([,url])=>url),
-          }}:{}),
+          ...pageDetails(route,siteUrl),
           ...(guide?{headline:guide.title,author:{'@type':'Organization',name:'Waviloid Studio'}}:{}),
         };
         const schema='<script type="application/ld+json">'+JSON.stringify(data).replaceAll('<','\\u003c')+'</script>';

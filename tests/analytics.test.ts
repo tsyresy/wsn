@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {startMeasurement,track} from '../src/analytics.ts';
+import {referralEvent,startMeasurement,track} from '../src/analytics.ts';
 
 test('Mesure volontaire, sans jetons ni chiffres métier et sans doublon',()=>{
  let consent='no';
@@ -32,4 +32,14 @@ test('Mesure volontaire, sans jetons ni chiffres métier et sans doublon',()=>{
  consent='no';
  track('demo_start');
  assert.equal(commands.length,1);
+});
+
+test('Provenance IA limitée aux domaines connus et aux pages publiques',()=>{
+ assert.equal(referralEvent('/faq','https://chatgpt.com/c/exemple'),'referral_chatgpt');
+ assert.equal(referralEvent('/','https://gemini.google.com/app/exemple'),'referral_gemini');
+ assert.equal(referralEvent('/guides/rentabilite-colis','https://www.perplexity.ai/search/exemple'),'referral_perplexity');
+ for(const url of ['','invalide','https://chatgpt.com.example.org','https://google.com','http://chatgpt.com','https://chatgpt.com@example.org']){
+  assert.equal(referralEvent('/',url),undefined);
+ }
+ for(const path of ['/dashboard','/connexion','/demo','/inconnu'])assert.equal(referralEvent(path,'https://chatgpt.com/'),undefined);
 });

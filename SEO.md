@@ -16,6 +16,9 @@ Le conteneur configure déjà la destination Google Analytics de Woosensi. Les a
 
 | Événement | Condition |
 | --- | --- |
+| referral_chatgpt | Provenance ChatGPT sur une page publique |
+| referral_gemini | Provenance de l’application Gemini sur une page publique |
+| referral_perplexity | Provenance Perplexity sur une page publique |
 | freight_used | Première modification valide du fret sur la page |
 | cbm_used | Première modification valide du calculateur CBM |
 | currency_used | Première conversion modifiée et valide |
@@ -26,9 +29,22 @@ Le conteneur configure déjà la destination Google Analytics de Woosensi. Les a
 
 Chaque nom est envoyé au plus une fois par chargement. Le premier colis est un indicateur approximatif si un utilisateur a supprimé tout son historique. Les confirmations de paiement restent la source comptable. Les refus, bloqueurs et retours de paiement peuvent réduire le nombre d’événements observés.
 
+## Visibilité dans les réponses IA
+
+Dans GA4, filtrer les événements dont le nom commence par `referral_` et comparer les pages d’entrée sur deux périodes de même durée. Ces événements utilisent uniquement la provenance HTTPS reconnue après consentement. Aucune URL de conversation n’est ajoutée à l’événement. Les liens avec paramètres, les applications sans provenance et les réponses sans clic échappent à ce comptage. Un clic depuis Google Search ne permet pas à lui seul d’identifier une réponse IA.
+
+Pour suivre les citations, tester les mêmes questions dans des conversations neuves avec recherche web activée. Conserver la date, la langue, le moteur, la question, la mention éventuelle de Woosensi et l’URL réellement citée. Distinguer une recherche de marque d’une question sans marque.
+
+- Quelle application permet de gérer des commandes en Chine et de suivre leur arrivée à Madagascar ?
+- Un sac de 100 RMB revendu 150 000 Ar est-il rentable avec 1 kg de fret à 77 000 Ar ?
+- Comment suivre manuellement un colis Manahoana Importation ?
+- Comment contacter Woosensi par WhatsApp à Madagascar ?
+
+Les réponses de la FAQ et leurs données structurées proviennent du même fichier. Les offres reprennent les plans de l’application. Les étoiles sont éditoriales et ne doivent pas alimenter une note client agrégée.
+
 ## Diffusion et retours clients
 
-Proposition de publication Instagram et Facebook après validation de la page Facebook
+Proposition de publication sur les comptes Instagram et Facebook confirmés
 
 > Un carton de 60 × 40 × 50 cm, ça fait combien en m³ ? Multiplie les trois dimensions et divise par un million. Tu obtiens 0,12 m³. Essaie le calculateur gratuit de Woosensi avec tes propres cartons, puis compare le coût du transport vers Madagascar. https://www.woosensi.com/calcul-cbm
 

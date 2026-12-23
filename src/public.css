@@ -302,3 +302,6 @@
 .ws-details svg{font-size:19px;color:#80d7da}
 .ws-details a:hover{color:var(--orange)}
 .ws-site main .ws-details{align-items:flex-start;flex-direction:column;margin-bottom:24px;font-size:16px}
+
+.ws-reference-links{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:26px;font-size:15px;font-weight:700;color:#89dae0}
+.ws-reference-links a:hover{text-decoration:underline;text-underline-offset:4px}
