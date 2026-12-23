@@ -84,9 +84,10 @@ export function newOrder(user,plan,sandbox){
 }
 export async function checkout(c,order){
   const back=c.origin+'/connexion?order='+order.id;
+  const notification=order.plan==='soutien'?'support-notify':'notify';
   const result=await request(c,'webpayment',{
     merchant_key:c.merchant,currency:c.sandbox?'OUV':'MGA',order_id:order.id,amount:order.amount,
-    return_url:back,cancel_url:back+'&cancel=1',notif_url:c.origin+'/api/orange?action=notify',
+    return_url:back,cancel_url:back+'&cancel=1',notif_url:c.origin+'/api/orange?action='+notification,
     lang:'fr',reference:'Woosensi '+order.plan
   });
   const url=new URL(result.payment_url);

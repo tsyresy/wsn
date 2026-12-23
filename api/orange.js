@@ -1,4 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
+import {createHmac,randomBytes} from 'node:crypto';
+import {isIP} from 'node:net';
 import {mode, config, checkout, newOrder, verify, prices} from '../server/orange.mjs';
 
 // WebPay n'utilise que Auth et REST. Éviter l'initialisation WebSocket de Realtime sous Node 20.
@@ -35,7 +37,7 @@ export async function handlePayment(req,res,env){
   const fail=(status,error)=>send(status,{error});
   if(req.method!=='POST')return fail(405,'POST requis.');
   const action=new URL(req.url,'http://localhost').searchParams.get('action');
-  if(!['options','notify','create','status'].includes(action))return fail(400,'Action inconnue.');
+  if(!['options','notify','create','status','support','support-status','support-notify'].includes(action))return fail(400,'Action inconnue.');
   // Le mode est public. Aucun identifiant ni opération de paiement pour afficher les offres.
   if(action==='options')return send(200,{sandbox:mode(env).sandbox});
   let stage='request';
@@ -44,6 +46,60 @@ export async function handlePayment(req,res,env){
     const url=env.VITE_SUPABASE_URL?.trim()||env.SUPABASE_URL?.trim();
     const serviceKey=env.SUPABASE_SERVICE_ROLE_KEY?.trim()||env.SUPABASE_SECRET_KEY?.trim();
     const publicKey=env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+    if(action.startsWith('support')){
+      const callback=action==='support-notify';
+      if(!callback&&(req.headers['x-woosensi-support']!=='1'||
+        (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')))
+        return fail(403,'Ouvre le paiement depuis Woosensi.');
+      stage='configuration';
+      const settings=config(env);
+      const database=supabaseClient(url,serviceKey);
+      const orders=()=>database.from('om_support_orders');
+      if(action==='support'){
+        if(settings.sandbox){
+          const token=req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
+          const user=token&&(await supabaseClient(url,publicKey).auth.getUser(token)).data.user;
+          if(!user||!env.OM_TEST_USER_IDS?.split(',').map(id=>id.trim()).includes(user.id))
+            return fail(403,'Orange Money est en test. Un compte de test autorisé est requis.');
+        }
+        const ip=env.VERCEL==='1'?req.headers['x-vercel-forwarded-for']:req.socket?.remoteAddress;
+        if(!isIP(ip))return fail(400,'Adresse réseau indisponible.');
+        const fingerprint=createHmac('sha256',serviceKey).update('support:'+new Date().toISOString().slice(0,10)+':'+ip).digest('hex');
+        const support={id:randomBytes(12).toString('hex'),plan:'soutien',amount:5000,sandbox:settings.sandbox};
+        stage='orders';
+        const reserved=await value(database.rpc('wsn_reserve_support',{
+          order_ref:support.id,ip_hash:fingerprint,test_mode:settings.sandbox
+        }));
+        if(reserved!==true)return fail(429,'Trop de demandes. Patiente une minute.');
+        stage='webpayment';
+        const payment=await checkout(settings,support);
+        stage='save';
+        await value(orders().update({pay_token:payment.pay_token,notif_token:payment.notif_token})
+          .eq('id',support.id).select('id').single());
+        return send(200,{id:support.id,amount:support.amount,sandbox:support.sandbox,url:payment.url,returnOrigin:settings.origin});
+      }
+      const reference=callback?body?.notif_token:body?.id;
+      if(typeof reference!=='string'||!reference||reference.length>512||(!callback&&!/^[a-f0-9]{24}$/.test(reference)))
+        return fail(400,'Référence invalide.');
+      stage='orders';
+      const support=await value(orders().select('*').eq(callback?'notif_token':'id',reference)
+        .eq('sandbox',settings.sandbox).maybeSingle());
+      if(!support||support.amount!==5000)return fail(404,'Paiement introuvable.');
+      if(support.paid_at)return send(200,{status:'paid'});
+      if(!callback){
+        const claimed=await value(orders().update({checked_at:new Date().toISOString()}).eq('id',support.id)
+          .lt('checked_at',new Date(Date.now()-5000).toISOString()).select('id').maybeSingle());
+        if(!claimed)return send(200,{status:'pending'});
+      }
+      stage='transactionstatus';
+      const result=await verify(settings,support);
+      if(result.status==='paid'){
+        stage='settlement';
+        await value(orders().update({txn:result.txn,paid_at:new Date().toISOString()})
+          .eq('id',support.id).is('paid_at',null));
+      }
+      return send(callback&&result.status==='pending'?503:200,{status:result.status});
+    }
     let user,profile,order;
     if(action==='notify'){
       if(typeof body?.notif_token!=='string'||!body.notif_token)return fail(400,'Notification incorrecte.');

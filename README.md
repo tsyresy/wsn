@@ -35,6 +35,12 @@ Un essai par IP publique et par jour à Madagascar. Actualiser ou quitter la pag
 
 Inscription, connexion, déconnexion et réinitialisation du mot de passe sont implémentées. Leur validation réelle exige un projet Supabase configuré. Vérifier avec deux comptes que les colis et paramètres sont bien isolés avant mise en production.
 
+### Soutien Orange Money et choix d’audience
+
+Avant publication, exécuter `supabase/support.sql` dans le SQL Editor. Cette table est indépendante des abonnements. Le règlement unique de 5 000 Ar est accessible sans compte en production. En sandbox seuls les comptes de test autorisés par `OM_TEST_USER_IDS` peuvent lancer une commande. Les identifiants et le domaine de retour sont ceux du WebPay existant.
+
+Le serveur vérifie le statut auprès d’Orange. Le navigateur conserve la référence en attente puis mémorise le refus localement, sans synchronisation entre appareils. Une fermeture ne vaut jamais accord. Tester l’annulation, la confirmation différée et le retour sur la page avant toute mise en service.
+
 ## Hébergement Vercel
 
 Vercel sert directement les fichiers statiques générés par Vite. Le fichier `vercel.json` configure l'installation reproductible, la compilation et le routage de l'application.
