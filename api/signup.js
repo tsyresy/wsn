@@ -3,10 +3,10 @@ import {isIP} from 'node:net';
 import {googleTransport,sender} from '../server/mailer.mjs';
 
 function invitation(email,code){
-  const preview='Ouvre ce message pour consulter ton code de vérification Woosensi. Il expire dans 10 minutes. Ne communique jamais ce code à une autre personne. Si tu n’as pas demandé cette inscription, aucune action n’est nécessaire.';
+  const preview='Saisis ce code sur la page d’inscription Woosensi dans les 10 minutes. Ne le partage avec personne. Si tu n’as pas demandé cette inscription, aucune action n’est nécessaire.';
   const intro='Saisis ce code sur la page d’inscription Woosensi pour confirmer ton adresse e-mail.';
   const note='Ce code est valable 10 minutes. Ne le partage avec personne. Si tu n’as pas demandé cette inscription, ignore cet e-mail.';
-  return {from:sender,replyTo:sender.address,to:{address:email,name:''},subject:'Woosensi · Confirme ton adresse e-mail',
+  return {from:sender,replyTo:sender.address,to:{address:email,name:''},subject:`${code} est ton code de vérification Woosensi`,
     text:[intro,note,code].join('\n\n'),
     html:`<!doctype html><html lang="fr"><body style="margin:0;background:#edf3f6;font:16px/1.6 Arial,sans-serif;color:#122337">
     <div aria-hidden="true" style="display:none!important;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${preview}${'&zwnj;&nbsp;'.repeat(80)}</div>

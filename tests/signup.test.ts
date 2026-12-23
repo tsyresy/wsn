@@ -17,7 +17,8 @@ async function run(body:object,reply:unknown){
   };
   const req={method:'POST',headers:{'content-type':'application/json'},socket:{remoteAddress:'127.0.0.1'},body:{email,...body}};
   const res={statusCode:0,setHeader(){},end(value:string){calls.push(value)}};
-  const transport=()=>({sendMail:async(mail:{text:string;html:string})=>{
+  const transport=()=>({sendMail:async(mail:{subject:string;text:string;html:string})=>{
+    assert.equal(mail.subject,'8H24QA est ton code de vérification Woosensi');
     for(const content of [mail.text,mail.html.replace(/<[^>]+>/g,'')]){
       assert.match(content,/8H24QA/);
       assert.doesNotMatch(content.slice(0,200),/8H24QA/);
