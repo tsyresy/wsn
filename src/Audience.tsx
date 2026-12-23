@@ -3,6 +3,7 @@ import {allowed,startMeasurement} from './analytics';
 
 type Checkout={id:string;url:string;returnOrigin:string;sandbox:boolean};
 const pendingKey='ws-support-pending';
+const paidKey='ws-support-paid';
 
 async function payment(id?:string){
  const headers:Record<string,string>={'Content-Type':'application/json','X-Woosensi-Support':'1'};
@@ -26,6 +27,7 @@ export default function Audience(){
  const [checkout,setCheckout]=useState<Checkout|null>(null);
  const lastCheckout=useRef<Checkout|null>(null);
  const [refused,setRefused]=useState(false);
+ const [paid,setPaid]=useState(false);
  const [order,setOrder]=useState('');
  const [retry,setRetry]=useState(0);
  const immediate=useRef(false);
@@ -39,6 +41,7 @@ export default function Audience(){
    try{
      const pending=localStorage.getItem(pendingKey)||'';
      setRefused(localStorage.getItem('ws-audience')==='no');
+     setPaid(localStorage.getItem(paidKey)==='yes');
      setOrder(pending);
      setOpen(!!pending||!localStorage.getItem('ws-audience'));
    }catch{setOpen(true)}
@@ -62,7 +65,7 @@ export default function Audience(){
        if(!active)return;
        if(result.status==='paid'){
          setCheckout(null);
-         choose(false);
+         confirmSupport();
          return;
        }
        if(result.status==='failed'){
@@ -92,10 +95,9 @@ export default function Audience(){
    try{
      if(order){
        const current=await payment(order);
-       if(current.status==='paid'){choose(false);return}
+       if(current.status==='paid'){confirmSupport();return}
        if(current.status==='pending'&&!window.confirm('Le paiement précédent est toujours en attente. Si tu as déjà payé, annule et vérifie son statut. Créer un nouveau paiement de 5 000 Ar ?'))return;
      }
-     localStorage.removeItem('ws-audience');
      const result=await payment();
      localStorage.setItem(pendingKey,result.id);
      lastCheckout.current=result;
@@ -103,6 +105,11 @@ export default function Audience(){
    }catch(error){
      setMessage(error instanceof Error?error.message:'Paiement indisponible.');
    }finally{setBusy(false)}
+ }
+ function confirmSupport(){
+   localStorage.setItem(paidKey,'yes');
+   setPaid(true);
+   choose(false);
  }
  function choose(yes:boolean){
    const previous=allowed();
@@ -122,12 +129,13 @@ export default function Audience(){
      <div className="ws-consent-head">
        <strong>Mesure d’audience</strong>
        {allowed()?<button type="button" onClick={()=>choose(false)}>Retirer mon accord</button>:
-        refused?<button type="button" onClick={()=>setOpen(false)}>Garder mon refus</button>:
+        refused&&!order?<button type="button" disabled={busy} onClick={()=>setOpen(false)}>Garder mon refus</button>:
         <button type="button" disabled={busy} onClick={support}>{busy?'Ouverture…':order?'Reprendre le paiement':'Refuser et payer 5 000 Ar'}</button>}
      </div>
-     <p>Autorises-tu les outils Google à mesurer les visites et l’usage de Woosensi ? {!allowed()&&!refused&&'Le paiement unique via Orange Money soutient Woosensi sans activer la mesure sur ce navigateur. '}<a href="/confidentialite">En savoir plus</a></p>
+     <p>{refused?'La mesure d’audience est désactivée sur ce navigateur. ':'Autorises-tu les outils Google à mesurer les visites et l’usage de Woosensi ? '}{!allowed()&&(paid?'Merci pour ton soutien ! ':'Le paiement unique via Orange Money soutient Woosensi sans activer la mesure sur ce navigateur. ')}<a href="/confidentialite">En savoir plus</a></p>
      {message&&<p role="status">{message}</p>}
      <button type="button" disabled={busy} onClick={()=>choose(true)}>Accepter</button>
+     {refused&&!paid&&!order&&<button type="button" disabled={busy} onClick={support}>{busy?'Ouverture…':'Soutenir · 5 000 Ar'}</button>}
      {order&&<button type="button" disabled={busy} onClick={verifyNow}>Vérifier le paiement</button>}
    </aside>}
    {checkout&&<dialog className="ws-support" ref={dialog} aria-label="Soutien Orange Money" onCancel={()=>setCheckout(null)}>
