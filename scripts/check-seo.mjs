@@ -10,6 +10,7 @@ assert.notEqual(origin,'https://woosensi.com');
 assert.equal(urls.length,routes.size);
 assert.ok(file('robots.txt').includes('Sitemap: '+origin+'/sitemap.xml'));
 const htmlFor=path=>file((path==='/'?'index':path.slice(1))+'.html');
+const structuredData=route=>[...htmlFor(route).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
 const titles=new Set(),descriptions=new Set(),links=new Map();
 for(const url of urls){
  const route=url.pathname;
@@ -25,10 +26,22 @@ for(const url of urls){
  const description=html.match(/name="description" content="([^"]+)"/)?.[1];
  assert.ok(title&&description&&!titles.has(title)&&!descriptions.has(description),route);
  titles.add(title);descriptions.add(description);
- const schemas=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
+ const schemas=structuredData(route);
  assert.ok(schemas.some(s=>s.url===url.href&&s.inLanguage===(route.startsWith('/mg/')?'mg':'fr-MG')),route);
  for(const [tag,src] of html.matchAll(/<img [^>]*?src="([^"?]+)[^>]*>/g)){
   assert.ok(tag.includes('alt=')&&existsSync('dist'+decodeURIComponent(src)),tag);
+ }
+ for(const href of ['mailto:services@woosensi.com','tel:+261328967008','https://wa.me/261328967008','https://www.facebook.com/woosensi','https://www.instagram.com/woosensi.app/']){
+   assert.ok(html.includes('href="'+href+'"'),route+' → '+href);
+ }
+ assert.ok(html.replaceAll('<!-- -->','').includes('Antananarivo, Madagascar')&&!html.includes('Facebook · en validation'),route);
+ if(route==='/'){
+   assert.ok(html.indexOf('id="avis"')>html.indexOf('id="outils"')&&html.indexOf('id="avis"')<html.indexOf('id="revente"'));
+   const list=html.split('class="review-list"')[1].split('</dialog>')[0];
+   const authors=[...list.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m=>m[1]);
+   assert.equal(authors.length,20);
+   assert.equal(new Set(authors).size,20);
+   assert.ok(!list.includes('<img'));
  }
  const outgoing=[];
  for(const [,href] of html.matchAll(/<a [^>]*?href="([^"]+)"/g)){
@@ -40,6 +53,11 @@ for(const url of urls){
  }
  links.set(route,outgoing);
 }
+const provider=structuredData('/').find(s=>s['@type']==='WebApplication').provider;
+const contact=structuredData('/contact').find(s=>s['@type']==='WebPage').about;
+assert.equal(new URL(provider['@id'],origin).href,contact['@id']);
+for(const key of ['email','telephone','address','sameAs'])assert.deepEqual(provider[key],contact[key]);
+assert.equal(provider.contactPoint.url,'https://wa.me/'+contact.telephone.slice(1));
 const seen=new Set(['/']);
 for(const route of seen)for(const next of links.get(route))seen.add(next);
 assert.deepEqual(seen,routes);

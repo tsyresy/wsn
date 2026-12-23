@@ -133,7 +133,7 @@ Références techniques : [MUI](https://mui.com/material-ui/getting-started/inst
 
 Les pages `/`, `/tarifs`, `/a-propos` et `/contact` sont publiques. Le tableau de bord connecté est accessible via `/dashboard`. La connexion, l’inscription et la démonstration sont accessibles via `/connexion`, `/inscription` et `/demo`.
 
-- `VITE_CONTACT_EMAIL` est l’adresse publique proposée dans la messagerie du visiteur. Par défaut, les demandes sont adressées à contact.woosensi@waviloidstudio.com. Le visiteur peut aussi copier son message.
+- `src/contact.ts` centralise les coordonnées publiques. Le formulaire ouvre la messagerie du visiteur avec services@woosensi.com comme destinataire. Le visiteur peut aussi copier son message.
 
 Les formules sont affichées dans `src/Subscriptions.tsx`. Voir [la procédure d’activation Supabase et Orange Money](ABONNEMENTS.md) avant tout déploiement de cette version.
 

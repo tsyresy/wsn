@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+import {email,telephone,networks,city} from './src/contact';
 import {pages} from './src/seo/pages';
 import {guides} from './src/seo/guides';
 import {buildSync} from 'esbuild';
@@ -13,12 +14,11 @@ import {unlinkSync} from 'node:fs';
 const primaryUrl='https://www.woosensi.com/';
 const portraitVersion=createHash('sha256').update(readFileSync('public/Assets/Mahay Tsy Resy.jpg')).digest('hex').slice(0,12);
 
-function loadRenderer(env:Record<string,string>){
+function loadRenderer(){
   const outfile=resolve('.cache/public-'+process.pid+'.cjs');
   buildSync({entryPoints:['src/seo/render.tsx'],platform:'node',format:'cjs',bundle:true,packages:'external',
     outfile,loader:{'.css':'empty'},jsx:'automatic',define:{
       'import.meta.env.VITE_PORTRAIT_VERSION':JSON.stringify(portraitVersion),
-      'import.meta.env.VITE_CONTACT_EMAIL':JSON.stringify(env.VITE_CONTACT_EMAIL||''),
     }});
   try{return createRequire(import.meta.url)(outfile).render as (route:string)=>string}
   finally{unlinkSync(outfile)}
@@ -124,7 +124,7 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') throw new Error('Index HTML manquant');
       const base=String(index.source);
-      const render=loadRenderer(env);
+      const render=loadRenderer();
       const privateShell=base.replace(/<meta name="robots" content="[^"]*">/,'<meta name="robots" content="noindex, nofollow">')
         .replace(/<link rel="canonical"[^>]*>|<meta property="og:url"[^>]*>|<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'');
       this.emitFile({type:'asset',fileName:'espace.html',source:privateShell});
@@ -135,6 +135,12 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
         const data={
           '@context':'https://schema.org','@type':guide?'Article':'WebPage',
           url:canonical,inLanguage:lang,name:title,description,
+          ...(route==='/'?{about:{'@id':'#woosensi-contact'}}:route==='/contact'?{about:{
+            '@id':siteUrl+'#woosensi-contact',
+            '@type':'Organization',name:'Woosensi',url:siteUrl,email,telephone,
+            address:{'@type':'PostalAddress',addressLocality:city,addressCountry:'MG'},
+            sameAs:networks.map(([,url])=>url),
+          }}:{}),
           ...(guide?{headline:guide.title,author:{'@type':'Organization',name:'Waviloid Studio'}}:{}),
         };
         const schema='<script type="application/ld+json">'+JSON.stringify(data).replaceAll('<','\\u003c')+'</script>';

@@ -5,10 +5,6 @@ import {toolResult} from './tools';
 import {RollingNumber,fmtX,fmtMoney} from '../RollingNumber';
 import {track} from '../analytics';
 
-export const networks=[
- ['Instagram','https://www.instagram.com/woosensi.app/'],
- ['Facebook · en validation','https://www.facebook.com/woosensi'],
-];
 const tools=[
  ['/simulateur-fret','Simuler le fret','Estime le trajet Chine–Madagascar en avion ou en bateau.',1],
  ['/calcul-cbm','Calculer le volume CBM','Passe des centimètres aux mètres cubes pour tes cartons.',2],

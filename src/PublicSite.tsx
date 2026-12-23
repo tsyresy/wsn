@@ -1,5 +1,8 @@
-import Resources,{ToolLinks,networks} from './seo/Resources';
+import Resources,{ToolLinks} from './seo/Resources';
 import {track} from './analytics';
+import {email,phone,telephone,whatsapp,city,networks} from './contact';
+import Reviews from './Reviews';
+import {PhoneOutlined,WhatsApp,LocationOnOutlined} from '@mui/icons-material';
 import Audience from './Audience';
 import {decimal} from './seo/tools';
 import {MailOutlineRounded, FlightTakeoffRounded, WarehouseRounded, Inventory2Rounded, TuneRounded, VerifiedRounded} from '@mui/icons-material';
@@ -19,7 +22,14 @@ const features = [
   ['Fret maritime','Saisis les dimensions de ton carton. Woosensi calcule son volume en m³ pour estimer le transport par bateau.','Estimer le fret','#estimer'],
   ['Prix de revente','Tiens compte du taux de change, du transport et des frais annexes avant d’annoncer ton prix à un client.','Voir un exemple','#revente'],
 ];
-const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim() || 'contact.woosensi@waviloidstudio.com';
+function ContactDetails(){
+  return <address className="ws-details">
+    <a href={'tel:'+telephone}><PhoneOutlined/>{phone}</a>
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={'WhatsApp au '+phone}><WhatsApp/>WhatsApp</a>
+    <a href={'mailto:'+email}><MailOutlineRounded/>{email}</a>
+    <span className="ws-location"><LocationOnOutlined/>{city}, Madagascar</span>
+  </address>;
+}
 
 
 function Estimator({dedicated=false}:{dedicated?:boolean}={}){
@@ -122,6 +132,7 @@ function Home({signedIn}:{signedIn:boolean}){
       <div className="ws-row"><h2>De l’achat <em>à la revente.</em></h2><a href="#estimer" className="ws-link">Estimer mes frais <Arrow/></a></div>
       <div className="ws-grid">{features.map(([title,copy,action,url],i)=><article className="ws-panel" key={title}><div className={'ws-art art-'+i}/><h3>{title}</h3><p>{copy}</p><a className="ws-link" href={url}>{action} <Arrow/></a></article>)}</div>
     </section>
+    <Reviews/>
     <ResaleExample/>
     <Forwarders/>
     <Estimator/>
@@ -241,7 +252,7 @@ function Contact(){
     e.preventDefault();
     if(!message.trim())return setStatus('Écris ton message avant de continuer.');
 
-      location.href='mailto:'+contact+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(message);
+      location.href='mailto:'+email+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(message);
       setStatus('Confirme l’envoi dans ta messagerie.');
   }
   async function copy(){
@@ -252,7 +263,8 @@ function Contact(){
   return <section className="ws-inner ws-split">
     <div><span className="ws-label">Contact</span><h1>Une question <em>sur Woosensi ?</em></h1>
       <p>Précise ce que tu souhaites savoir sur le suivi, les calculs ou l’abonnement. Garde tes mots de passe et tes numéros de colis confidentiels.</p>
-      <a className="ws-link" href={'mailto:'+contact}>{contact} <Arrow/></a>
+      <ContactDetails/>
+      <div className="ws-actions">{networks.map(([name,url])=><a className="ws-link" key={url} href={url} target="_blank" rel="noopener noreferrer">{name} <Arrow/></a>)}</div>
     </div>
     <form className="ws-panel ws-fields" onSubmit={prepare}>
       <label>Sujet<select value={subject} onChange={e=>setSubject(e.target.value)}>{['Suivi de colis','Simulation',...plans.map(p=>'Abonnement '+p.name),'Mon compte','Autre'].map(s=><option key={s}>{s}</option>)}</select></label>
@@ -283,6 +295,7 @@ export default function PublicSite({signedIn,route}:{signedIn:boolean;route:stri
         <div className="ws-actions"><a className="ws-btn" href="/fret-aerien-maritime">Comparer les deux modes <Arrow/></a><a className="ws-link" href="/calcul-cbm">Calculer mon volume <Arrow/></a></div></section>
       </>:<Resources route={route} signedIn={signedIn}/>}</main>
       <footer lang="fr"><Brand/><span>Créée par Waviloid Studio · Développée par Mahay Tsy Resy</span><a href="/a-propos">À propos</a><a href="/tarifs">Tarifs</a><a href="/contact">Contact</a>
+        <ContactDetails/>
         <div className="ws-footer-links"><a href="/guides">Conseils et guides</a><a href="/faq">FAQ</a>
           <a href="/conditions">Conditions d’utilisation</a><a href="/confidentialite">Confidentialité</a>
           {networks.map(([name,url])=><a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
