@@ -29,8 +29,9 @@ Un essai par IP publique et par jour à Madagascar. Actualiser ou quitter la pag
 2. Exécuter `supabase/schema.sql` une fois dans le SQL Editor. Il crée les tables et les politiques RLS : chaque utilisateur ne peut accéder qu'à ses propres données.
 3. Renseigner le fichier `.env` présent à la racine avec `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique publishable, ou ancienne clé anon). Ne jamais utiliser une clé secret ou service_role côté navigateur.
 4. Dans Authentication → URL Configuration, définir l'URL du site et autoriser l'URL locale affichée par Vite pour les redirections. Ajouter l'URL finale lors du déploiement.
-5. Activer la connexion e-mail/mot de passe. Pour Woosensi, la confirmation e-mail à l'inscription est désactivée selon la décision validée. L'envoi des e-mails reste nécessaire à la récupération du mot de passe.
-6. Redémarrer Vite. Créer un compte, puis se connecter.
+5. Exécuter `supabase/signup-otp.sql` dans le SQL Editor (pgcrypto dans le schéma extensions). Configurer côté serveur uniquement `SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_SECRET_KEY`, `GOOGLE_USERNAME` et `GOOGLE_APP_PASSWORD`.
+6. Garder la connexion e-mail/mot de passe active et la confirmation native désactivée. Au déploiement de l’API et du formulaire, désactiver les inscriptions publiques dans Supabase Auth (« Allow new users to sign up »), sinon une inscription directe contournerait le code. La création passe par l’API administrateur après validation. La récupération de mot de passe reste gérée par Supabase.
+7. Redémarrer Vite ou redéployer, puis vérifier sur une adresse neuve la réception, le rejet d’un code erroné, la connexion automatique et le refus des inscriptions directes. Après actualisation de la page, reprendre l’inscription : le mot de passe et le défi restent uniquement en mémoire.
 
 Inscription, connexion, déconnexion et réinitialisation du mot de passe sont implémentées. Leur validation réelle exige un projet Supabase configuré. Vérifier avec deux comptes que les colis et paramètres sont bien isolés avant mise en production.
 

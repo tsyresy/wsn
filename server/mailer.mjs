@@ -1,6 +1,6 @@
 import {createTransport} from 'nodemailer';
 
-export const sender={name:'Woosensi Officiel',address:'noreply@woosensi.com'};
+export const sender={name:'Woosensi Officiel',address:'services@woosensi.com'};
 export function googleTransport(env){
   const user=env.GOOGLE_USERNAME?.trim(), pass=env.GOOGLE_APP_PASSWORD?.replace(/\s/g,'');
   if(!user||!pass)throw Error('SMTP_NOT_CONFIGURED');

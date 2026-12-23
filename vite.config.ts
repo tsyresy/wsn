@@ -53,6 +53,10 @@ ${Object.keys(pages).map(route=>'  <url><loc>'+new URL(route,siteUrl).href+'</lo
 
       server.middlewares.use(async (req,res,next)=>{
         const route=req.url?.split('?')[0];
+        if(route==='/api/signup'){
+          const {handleSignup}=await server.ssrLoadModule('/api/signup.js');
+          return handleSignup(req,res,{...local,...loadEnv(server.config.mode,process.cwd(),'GOOGLE_')});
+        }
         if (route !== '/api/orange' && route !== '/api/demo' && route !== '/api/chatbot') return next();
         try {
           if(route==='/api/chatbot'){

@@ -1,0 +1,32 @@
+.otp-page{min-height:100dvh;display:grid;place-items:center;padding:20px 12px;background:radial-gradient(ellipse at center,#243559,#0d111c 68%);color:#fff;text-align:center}
+.otp-panel{width:min(100%,510px);min-width:0;border:1px solid #ffffff20;border-radius:32px;padding:clamp(24px,5vh,48px) clamp(18px,5vw,54px) 26px;background:radial-gradient(ellipse at 105% 30%,#273257,transparent 38%),radial-gradient(ellipse at 50% 100%,#152044,transparent 40%),linear-gradient(120deg,transparent,#0d101b 48% 65%,transparent),repeating-linear-gradient(#121625 0 3px,#191e30 4px);box-shadow:0 28px 45px -24px #000}
+.otp-lock{height:clamp(140px,33vh,285px);aspect-ratio:.8;margin:auto;position:relative;filter:drop-shadow(12px 12px 20px #000a);mask-image:linear-gradient(black 80%,transparent)}
+.otp-lock div{position:absolute;inset:0 9% 28%;border-radius:50% 50% 0 0;background:linear-gradient(110deg,#02030c 6%,#bac5e5 17%,#080e23 24%,black 53%,#697395 67%,black 76%);box-shadow:inset 0 0 3px white;transition:transform .45s}
+.otp-lock div:after{content:'';position:absolute;inset:13% 15% 0;background:#090d1b;border-radius:50% 50% 0 0;box-shadow:0 0 0 5px #02040b,0 0 9px 5px #9aa6c4}
+.otp-lock b{position:absolute;inset:50% 0 0;display:grid;place-items:center;color:#0007;font-size:clamp(32px,6vh,60px);background:radial-gradient(ellipse at 14% 0,#444655,#0b0e1c 55%,#020309);box-shadow:inset 0 1px 2px #fff9,inset 7px 0 5px #000;border-radius:4px}
+.otp-panel h1{font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;margin:24px 0 8px}
+.otp-panel p{color:#afb4c5;overflow-wrap:anywhere;line-height:1.5;margin:0;font-size:15px}
+.otp-digits{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(4px,1vw,8px);position:relative;margin:22px 0}
+.otp-digits input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;font-size:18px;cursor:text}
+.otp-digits span{display:grid;place-items:center;aspect-ratio:.84;border-radius:26%;font-size:clamp(20px,5vw,28px);font-weight:700;background:linear-gradient(#15203c,#091427);border:1px solid #ffffff24;box-shadow:inset 0 1px 1px #ffffff4a,inset 0 -4px 10px #ffffff12,0 4px 10px #0004}
+.otp-digits:focus-within .active{border-color:#fff}
+.otp-digits:focus-within .active:after{content:'';height:45%;width:2px;background:#aecaff;animation:otp-blink 1s steps(2) infinite}
+.otp-panel button{display:block;margin:8px auto;background:none;border:none;color:white;font:inherit;font-size:15px;cursor:pointer;padding:6px}
+.otp-panel button:disabled{cursor:default}
+.otp-panel button:last-child{color:#aab3cc;font-size:14px}
+.otp-panel button:enabled:hover{text-decoration:underline}
+.otp-panel .otp-error{color:#ffadad}
+.otp-digits.invalid{animation:otp-shake .3s}
+.invalid span{border-color:#f99292}
+.success .otp-lock div{transform:translate(8%,-10%) rotate(12deg)}
+.success .otp-lock b{color:#73f6d7}
+.success .otp-digits span{animation:otp-pass .42s forwards}
+.success span:nth-of-type(2){animation-delay:.06s}
+.success span:nth-of-type(3){animation-delay:.12s}
+.success span:nth-of-type(4){animation-delay:.18s}
+.success span:nth-of-type(5){animation-delay:.24s}
+.success span:nth-of-type(6){animation-delay:.3s}
+@keyframes otp-blink{50%{opacity:0}}
+@keyframes otp-shake{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes otp-pass{50%{transform:translateY(-8px)}100%{border-color:#73f6d7;color:#73f6d7;background:#103135}}
+@media(prefers-reduced-motion:reduce){.otp-panel *{animation:none!important;transition:none!important}}
